@@ -495,8 +495,9 @@ stay in `~/.atuin/data`.
   run `atuin history prune --dry-run`, then `atuin history prune`. Sync
   carries the deletions to every host.
 - `scripts/atuin-agents.sh` installs atuin's hooks and MCP server for Claude
-  Code, Codex, and OpenCode when each is installed, so agent commands are recorded under the agent's name:
-  `atuin search --author '$all-agent'`. Since atuin 18.25.0 the hooks name
+  Code and Codex when each is installed, so agent commands are recorded under the agent's name:
+  `atuin search --author '$all-agent'`. OpenCode is skipped because its config
+  and atuin plugin are linked from dotfiles. Since atuin 18.25.0 the hooks name
   atuin by its mise shim, so an atuin upgrade does not break them.
 
 ## macOS settings
