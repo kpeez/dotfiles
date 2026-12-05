@@ -37,3 +37,9 @@ remove_when = "Every host's git is 2.35 or later. Then set `conflictStyle = zdif
 anchors = [
   { path = "home/.config/git/config", text = 'conflictStyle = diff3' },
 ]
+
+[nvidia-reboot-check]
+remove_when = "Ubuntu's nvidia-dkms package creates `/var/run/reboot-required` after it builds a new module: after an NVIDIA driver upgrade, that file exists before any reboot."
+anchors = [
+  { path = "scripts/update.sh", text = 'check_nvidia_module() {' },
+]

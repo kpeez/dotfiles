@@ -9,6 +9,16 @@
 set -e
 cd "$(dirname "$0")/.." || exit 1
 
+# Ubuntu's NVIDIA packages do not create /var/run/reboot-required, but CUDA
+# fails ("Driver/library version mismatch") until the new module is loaded.
+check_nvidia_module() {
+  [ -r /proc/driver/nvidia/version ] || return 0
+  loaded=$(grep -m1 -oE '[0-9]+(\.[0-9]+)+' /proc/driver/nvidia/version) || return 0
+  installed=$(modinfo -F version nvidia 2>/dev/null) || return 0
+  [ "$loaded" = "$installed" ] ||
+    echo "apt: reboot required to load NVIDIA driver $installed (running $loaded)"
+}
+
 upgrade_packages() {
   managers=$(mise settings get system_packages.managers 2>/dev/null || true)
   [ "$managers" != "[]" ] || return 0
@@ -25,6 +35,7 @@ upgrade_packages() {
     sudo apt-get update
     sudo apt-get upgrade --with-new-pkgs --yes
     [ ! -f /var/run/reboot-required ] || echo "apt: reboot required to finish the upgrade"
+    check_nvidia_module
     ;;
   esac
 }

@@ -246,6 +246,9 @@ Notes on `update`:
   continues.
 - An upgrade of `docker-ce` restarts the Docker daemon and every running
   container. After a kernel upgrade, the step prints `apt: reboot required`.
+  It also prints a reboot line when the installed NVIDIA kernel module
+  differs from the loaded one. Until the reboot, CUDA fails with "Driver/library
+  version mismatch".
 
 Notes on `sync`:
 
