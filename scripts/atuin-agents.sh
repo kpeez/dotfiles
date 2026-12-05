@@ -6,11 +6,17 @@
 # installed later. Test the commands, not the agents' config folders: a folder
 # can outlive its agent. OpenCode is skipped because its config and atuin
 # plugin are linked from dotfiles; `atuin setup` would overwrite those symlinks
-# with hardcoded paths and an incompatible MCP shape.
+# with hardcoded paths and an incompatible MCP shape. The private overlay can
+# add agents in `private/agent-config/atuin-agents`, as more `agent:command`
+# pairs separated by spaces or newlines.
 
 command -v atuin >/dev/null 2>&1 || exit 0
 
-for pair in claude-code:claude codex:codex; do
+root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
+extra=$(cat "$root/private/agent-config/atuin-agents" 2>/dev/null)
+
+for pair in claude-code:claude codex:codex antigravity:agy $extra; do
+  case $pair in *:*) ;; *) continue ;; esac
   agent=${pair%%:*}
   command -v "${pair#*:}" >/dev/null 2>&1 || continue
   atuin setup --only --agent-history --mcp --agents "$agent" >/dev/null 2>&1 ||
