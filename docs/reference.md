@@ -385,8 +385,9 @@ To add another agent, give it an entry in `agent-config/agents.json` (its
 command and its links) and, if mise installs it, a line in that config.
 
 This repo does not
-own `~/.claude/settings.json`, `~/.claude.json`, or `~/.codex/config.toml`;
-`scripts/atuin-agents.sh` adds only atuin's hook and MCP entries to them.
+own `~/.claude/settings.json`, `~/.claude.json`, `~/.codex/config.toml`, or
+`~/.gemini/config/mcp_config.json`; `scripts/atuin-agents.sh` adds only
+atuin's hook and MCP entries to them.
 `scripts/agent-mcp.nu` also adds the Claude Code MCP servers listed in
 `agent-config/mcp.json` to `~/.claude.json` (see below). The private
 overlay can merge shared keys into a host's Claude settings with a
@@ -496,9 +497,13 @@ stay in `~/.atuin/data`.
   carries the deletions to every host.
 - `scripts/atuin-agents.sh` installs atuin's hooks and MCP server for Claude
   Code and Codex when each is installed, so agent commands are recorded under the agent's name:
-  `atuin search --author '$all-agent'`. OpenCode is skipped because its config
-  and atuin plugin are linked from dotfiles. Since atuin 18.25.0 the hooks name
-  atuin by its mise shim, so an atuin upgrade does not break them.
+  `atuin search --author '$all-agent'`. Antigravity gets only the MCP server,
+  because atuin has no command hooks for it. Atuin captures Antigravity's
+  threads without setup. OpenCode is skipped because its config
+  and atuin plugin are linked from dotfiles. The private overlay can add agents
+  in `private/agent-config/atuin-agents` (`agent:command` pairs). Since atuin
+  18.25.0 the hooks name atuin by its mise shim, so an atuin upgrade does not
+  break them.
 
 ## macOS settings
 
