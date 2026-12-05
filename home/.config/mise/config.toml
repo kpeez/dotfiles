@@ -1,5 +1,6 @@
 [settings]
 self_update.auto = true
+self_update.minimum_release_age = "0s"
 tool_update.global_auto = "24h"
 github.credential_command = "MISE_OFFLINE=1 ~/.local/share/mise/shims/gh auth token"
 idiomatic_version_file_enable_tools = ["node"]

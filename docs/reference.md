@@ -209,6 +209,8 @@ a toolchain, such as Go or CMake, declares it in its own `mise.toml`.
   invoke `bun` must target `installs/bun/latest` rather than a versioned
   folder so auto-updates do not break them.
 - `self_update.auto = true` updates mise itself.
+  `self_update.minimum_release_age = "0s"` takes each mise release as soon as
+  it is published; the 24-hour delay still holds every other tool.
 - `github.credential_command` gives mise the `gh auth login` token, so update
   checks avoid GitHub's anonymous rate limit.
 
@@ -246,6 +248,9 @@ Notes on `update`:
   continues.
 - An upgrade of `docker-ce` restarts the Docker daemon and every running
   container. After a kernel upgrade, the step prints `apt: reboot required`.
+  It also prints a reboot line when the installed NVIDIA kernel module
+  differs from the loaded one. Until the reboot, CUDA fails with "Driver/library
+  version mismatch".
 
 Notes on `sync`:
 
