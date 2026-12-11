@@ -43,6 +43,7 @@ builtin = "tool-update"
 "brew-cask:gcloud-cli" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:google-chrome" = "latest"
+"brew-cask:google-gemini" = "latest"
 "macos-app:helium-browser" = { cask = "helium-browser", adopt = true }
 "brew-cask:iina" = "latest"
 "macos-app:itsycal" = { cask = "itsycal", adopt = true }
