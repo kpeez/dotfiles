@@ -129,16 +129,20 @@ point at nothing. Use `mise run sync`.
 
 ### Homebrew without brew
 
-`mise.macos.toml` lists formulae as `"brew:<formula>" = "latest"` and apps as
+`mise.macos.toml` lists formulae as `"brew:<formula>" = "latest"`. It lists an
+app as `"macos-app:<cask>" = { cask = "<cask>", adopt = true }` when the cask
+installs an app bundle only. It lists the other apps as
 `"brew-cask:<cask>" = "latest"`. mise downloads Homebrew's bottles and casks
-itself into `/opt/homebrew`. It never runs `brew`, so a new Mac does not need
-Homebrew.
+itself. It never runs `brew`, so a new Mac does not need Homebrew. `brew:` and
+`brew-cask:` installs go into `/opt/homebrew`. `macos-app:` installs go straight
+into `/Applications`, and mise records them in its own state directory.
 
 | Command | Use |
 | --- | --- |
 | `mise bootstrap packages use -e macos brew:<formula>` | Install a formula and add it to `mise.macos.toml` |
 | `mise bootstrap packages apply` | Install the listed packages |
-| `mise bootstrap packages upgrade --manager brew-cask --dry-run` | Preview app upgrades |
+| `mise bootstrap packages upgrade --manager brew-cask --dry-run` | Preview upgrades of the `brew-cask` apps |
+| `mise bootstrap packages upgrade --manager macos-app --dry-run` | Preview upgrades of the `macos-app` apps |
 | `mise bootstrap packages prune --dry-run` | List formulae that nothing listed needs |
 
 - List only the formulae you use, not their libraries. `prune` keeps what a
@@ -154,8 +158,15 @@ Homebrew.
 
 ### Apps
 
-`[bootstrap.brew] adopt = true` makes mise take over an app already in
-`/Applications` instead of installing it again.
+`[bootstrap.brew] adopt = true` makes mise take over a `brew-cask` app already
+in `/Applications` instead of installing it again. A `macos-app` entry needs
+its own `adopt = true`. Mise takes over a `macos-app` only if the installed
+bundle matches the download. If the bundle differs, adoption fails and leaves
+the app untouched. Update the app to the cask version first, then run
+`mise bootstrap packages apply` again. Or remove the bundle and install it
+again. A replaced bundle can lose its privacy permissions.
+`macos-app` apps have no `prune` and no `state = "absent"`. Remove the app
+bundle by hand.
 
 - `mise run update` does not upgrade apps. Apps update themselves or prompt
   for an update, as Anki does. A cask upgrade replaces the app bundle, and a
