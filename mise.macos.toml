@@ -25,46 +25,48 @@ builtin = "tool-update"
 "brew:poppler" = "latest"
 "brew:tree" = "latest"
 "brew:ruby" = "latest"
-# Casks
-"brew-cask:1password" = "latest"
-"brew-cask:affinity" = "latest"
-"brew-cask:anki" = "latest"
-"brew-cask:appcleaner" = "latest"
+# Casks: macos-app where the cask installs an app bundle only; brew-cask for the rest.
+"macos-app:1password" = { cask = "1password", adopt = true }
+"macos-app:affinity" = { cask = "affinity", adopt = true }
+"macos-app:anki" = { cask = "anki", adopt = true }
+"macos-app:appcleaner" = { cask = "appcleaner", adopt = true }
 "brew-cask:calibre" = "latest"
-"brew-cask:canva" = "latest"
-"brew-cask:chatgpt" = "latest"
-"brew-cask:claude" = "latest"
+"macos-app:canva" = { cask = "canva", adopt = true }
+"macos-app:chatgpt" = { cask = "chatgpt", adopt = true }
+"macos-app:claude" = { cask = "claude", adopt = true }
 "brew-cask:codexbar" = "latest"
-"brew-cask:comfy" = "latest"
-"brew-cask:crest-browser" = "latest"
-"brew-cask:discord" = "latest"
-"brew-cask:fantastical" = "latest"
-"brew-cask:fluidvoice" = "latest"
+"macos-app:comfy" = { cask = "comfy", adopt = true }
+"macos-app:crest-browser" = { cask = "crest-browser", adopt = true }
+"macos-app:discord" = { cask = "discord", adopt = true }
+"macos-app:fantastical" = { cask = "fantastical", adopt = true }
+"macos-app:fluidvoice" = { cask = "fluidvoice", adopt = true }
 "brew-cask:gcloud-cli" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:google-chrome" = "latest"
-"brew-cask:helium-browser" = "latest"
+"brew-cask:google-gemini" = "latest"
+"macos-app:helium-browser" = { cask = "helium-browser", adopt = true }
 "brew-cask:iina" = "latest"
-"brew-cask:itsycal" = "latest"
+"macos-app:itsycal" = { cask = "itsycal", adopt = true }
 "brew-cask:karabiner-elements" = "latest"
-"brew-cask:keycastr" = "latest"
-"brew-cask:linear" = "latest"
-"brew-cask:mos" = "latest"
+"macos-app:keycastr" = { cask = "keycastr", adopt = true }
+"macos-app:linear" = { cask = "linear", adopt = true }
+"macos-app:mos" = { cask = "mos", adopt = true }
 "brew-cask:obsidian" = "latest"
 "brew-cask:ollama-app" = "latest"
 "brew-cask:openlogi" = "latest"
 "brew-cask:orbstack" = "latest"
-"brew-cask:orion" = "latest"
-"brew-cask:pdf-expert" = "latest"
-"brew-cask:plane" = "latest"
-"brew-cask:raindropio" = "latest"
-"brew-cask:raycast" = "latest"
-"brew-cask:readdle-spark" = "latest"
-"brew-cask:slack" = "latest"
-"brew-cask:telegram" = "latest"
+"macos-app:orion" = { cask = "orion", adopt = true }
+"macos-app:pdf-expert" = { cask = "pdf-expert", adopt = true }
+"macos-app:plane" = { cask = "plane", adopt = true }
+"macos-app:raindropio" = { cask = "raindropio", adopt = true }
+"macos-app:raycast" = { cask = "raycast", adopt = true }
+"macos-app:readdle-spark" = { cask = "readdle-spark", adopt = true }
+"macos-app:slack" = { cask = "slack", adopt = true }
+"macos-app:telegram" = { cask = "telegram", adopt = true }
+"macos-app:thaw" = { cask = "thaw", adopt = true }
 "brew-cask:visual-studio-code" = "latest"
 "brew-cask:zed" = "latest"
-"brew-cask:zotero@beta" = "latest"
+"macos-app:zotero@beta" = { cask = "zotero@beta", adopt = true }
 "brew-cask:anomalyco/tap/hex" = "latest"
 
 [bootstrap.files."/etc/pam.d/sudo_local"]
