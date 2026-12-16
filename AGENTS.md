@@ -1,52 +1,64 @@
 # Dotfiles repository
 
-mise links and installs this config on a Mac and on Linux hosts. The README
-covers daily use, and `docs/reference.md` explains how the setup works.
+mise links and installs this configuration on macOS and Linux hosts. Read
+`README.md` for daily use and `docs/reference.md` for how the setup works.
 
-## Public repository
+## Public and private boundaries
 
-This repository is public. Never name a specific host or machine anywhere in
-it: not in files, comments, commit messages, pull requests, or issues. Name
-the host's role instead, such as "the Linux workstation" or "a cluster host
-without root". Put host-specific setup in the private overlay (`private/`, a
-separate repository that Git ignores here).
+This repository is public. Never name a specific host or machine in files,
+comments, commit messages, pull requests, or issues. Name the host's role
+instead, such as "the Linux workstation" or "a cluster host without root". Put
+host-specific setup in `private/`, a separate repository that Git ignores here.
 
-**New setups start in the private overlay.** A new script, tool, config, or
-agent setup goes in `private/` first, even when it holds no host name. Move it
-here only when the user says so. A move from private to public is easy, but a
-move from public to private cannot remove what GitHub already shows: every
-pull request stays visible, and the owner cannot delete one. Agent settings,
-permissions, hooks, plugin lists, and the agents' instruction file always
-stay private. The mistake this rule stops: an agent added a personal script
-here because it "held no host name", and the public history then showed it.
+New setups start in `private/`. Put a new script, tool, config, or personal
+agent setup in `private/` first, even without a host name. Move it to this
+repository only when the user asks. A move from public to private cannot erase
+GitHub history, because every pull request stays visible and the owner cannot
+delete one.
 
-## Edits
+Shared, publishable manifests and scripts in `agent-config/` (such as
+`plugins.json`, `skills.json`, and `mcp.json`) live here. Personal or
+host-specific agent settings, permissions, hooks, private manifest overlays,
+and `private/agent-config/AGENTS.md` always stay in `private/`.
 
-- Files under `home/`, `macos/`, and `linux/` are linked into `~`. An edit
-  to `~/.config/...` is an edit to this repository.
+## Edits and nested instructions
+
+- mise links files under `home/`, `macos/`, and `linux/` into `~`. An edit to
+  `~/.config/...` edits this repository directly.
 - `private/agent-config/AGENTS.md` is the user's global instruction file for
-  every coding agent on every host. It lives in the private overlay. Change it
-  only when the user asks.
-- A change reaches other hosts only after a push to `main` and
-  `mise run sync <host>...`.
-- When a change makes `README.md` or `docs/reference.md` wrong, update them
-  in the same change.
-- When you add a workaround for a tool's bug or limit, and a person can check
-  when it ends, add an entry to `docs/workarounds.toml`. When you remove a
-  workaround, delete its entry.
+  every coding agent on every host. Change it only when the user asks.
+- Before editing files under `private/hex/`, read `private/hex/AGENTS.md`,
+  because Antigravity does not load nested instruction files automatically. Hex
+  generates and replaces that gitignored file, so do not put repo rules in it.
+- When a change makes `README.md` or `docs/reference.md` wrong, update them in
+  the same change.
+- When you add a workaround for a tool bug with a checkable end condition,
+  record it in `docs/workarounds.toml`. Delete its entry when you remove the
+  workaround.
 
-## mise
+## mise, preview, and remote sync
 
 - Run project commands inside `~/.dotfiles`. `mise -C ~/.dotfiles` loads
-  `mise.toml` but skips `mise.macos.toml` and the private env files.
+  `mise.toml` but skips `mise.macos.toml` and private environment files.
 - Put `[tools]` in `home/.config/mise/config.toml` or a fragment linked into
   `~/.config/mise/conf.d/*.toml`. Never put `[tools]` in `mise*.toml` or
   `private/mise.*.toml`, because project configs activate only inside
   `~/.dotfiles`.
-- Check a change with `mise bootstrap --dry-run --skip-dirty` and
-  `mise doctor project`.
-- Run `mise bootstrap packages prune` with `--dry-run` first. It keeps every
-  package that any trusted config declares, including old worktrees under
-  `.claude/worktrees/`.
+- Preview and check local changes with `mise bootstrap --dry-run --skip-dirty`
+  and `mise doctor project`. These commands check only this host.
+- Run `mise bootstrap packages prune --dry-run` before pruning packages.
+  Pruning keeps every package that any trusted config declares, including old
+  worktrees under `.claude/worktrees/`.
 - Deleting a file from `home/` does not delete its link. Run
-  `mise bootstrap --only dotfiles --prune-dotfiles`.
+  `mise bootstrap --only dotfiles --prune-dotfiles` to remove stale links.
+- Changes reach other hosts only after a push to `main` and
+  `mise run sync <host>...`. Before running `mise run sync` or any remote host
+  command, get explicit user approval and name the target hosts.
+- `mise run sync` can commit and push `agent-config/skills.json` locally. On
+  each named host, it runs
+  `mise bootstrap -y --skip user --skip-dirty --prune-dotfiles` over SSH with
+  no dry-run mode. To preview a remote host first, ask before running
+  `mise bootstrap --dry-run --skip-dirty` on that host over SSH.
+- To roll back tracked files and links, revert the commit and rerun
+  `mise bootstrap` (or `mise run sync` after approval). Reverting does not undo
+  installed packages, system defaults, or host-local state.
