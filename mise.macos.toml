@@ -39,7 +39,6 @@ builtin = "tool-update"
 "macos-app:crest-browser" = { cask = "crest-browser", adopt = true }
 "macos-app:discord" = { cask = "discord", adopt = true }
 "macos-app:fantastical" = { cask = "fantastical", adopt = true }
-"macos-app:fluidvoice" = { cask = "fluidvoice", adopt = true }
 "brew-cask:gcloud-cli" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:google-chrome" = "latest"
@@ -104,7 +103,6 @@ apps = [
   "/System/Applications/Calendar.app",
   "/Applications/Things3.app",
   "/Applications/Obsidian.app",
-  "/Applications/yab.app",
   "/Applications/Rex.app",
   "/Applications/Zed.app",
   "/System/Applications/Music.app",

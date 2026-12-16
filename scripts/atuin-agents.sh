@@ -14,12 +14,17 @@ command -v atuin >/dev/null 2>&1 || exit 0
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 extra=$(cat "$root/private/agent-config/atuin-agents" 2>/dev/null)
+hook_installer="$root/private/agent-config/hooks/install-hooks.py"
 
 for pair in claude-code:claude codex:codex antigravity:agy $extra; do
   case $pair in *:*) ;; *) continue ;; esac
   agent=${pair%%:*}
   command -v "${pair#*:}" >/dev/null 2>&1 || continue
-  atuin setup --only --agent-history --mcp --agents "$agent" >/dev/null 2>&1 ||
+  if ! atuin setup --only --agent-history --mcp --agents "$agent" >/dev/null 2>&1; then
     echo "atuin: setup $agent failed" >&2
+  elif [ "$agent" = codex ] && [ -x "$hook_installer" ]; then
+    "$hook_installer" --name-codex-atuin-only >/dev/null ||
+      echo "atuin: could not label Codex hooks" >&2
+  fi
 done
 exit 0
