@@ -172,7 +172,7 @@ bundle by hand.
   for an update, as Anki does. A cask upgrade replaces the app bundle, and a
   replaced bundle can lose its Privacy & Security permissions.
 - Not listed: App Store apps (install them from the App Store's Purchased
-  list; the Dock names Things 3, so install it before the first bootstrap);
+  list);
   casks whose `.pkg` installer asks for sudo (tailscale-app, zoom, Microsoft
   Office, box-drive, google-drive); deprecated casks (arc, qbittorrent, muse);
   apps with no cask (Sailfish, Factorio, Rex, Ivanti Secure

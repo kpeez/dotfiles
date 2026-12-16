@@ -94,20 +94,6 @@ orientation = "left"
 magnification = true
 show_recents = false
 mru_spaces = false
-apps = [
-  "/Applications/Zotero.app",
-  "/System/Applications/Messages.app",
-  "/Applications/Anki.app",
-  "/Applications/Claude.app",
-  "/Applications/Raindrop.io.app",
-  "/System/Applications/Calendar.app",
-  "/Applications/Things3.app",
-  "/Applications/Obsidian.app",
-  "/Applications/Rex.app",
-  "/Applications/Zed.app",
-  "/System/Applications/Music.app",
-  "/System/Applications/System Settings.app",
-]
 
 [bootstrap.macos.finder]
 show_pathbar = true
