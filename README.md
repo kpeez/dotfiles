@@ -48,7 +48,9 @@ kept in the private overlay and linked only for the agents a host has
 (`agent-config/agents.json`). `agent-config/skills.json` and
 `agent-config/plugins.json` list the skills and plugins each installed agent
 gets, including our own agent-toolbox plugins. `agent-config/mcp.json` lists
-the Claude Code MCP servers each host gets. `agent-config/claude-statusline.py`
+the shared Claude Code MCP servers each host gets, and `scripts/agent-mcp.nu`
+also registers Crest's MCP server on hosts that have Crest installed.
+`agent-config/claude-statusline.py`
 is the Claude Code status line; its header says how to install it.
 
 ## Daily use

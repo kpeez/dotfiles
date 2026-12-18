@@ -1,8 +1,4 @@
 {
-  "exa": {
-    "type": "http",
-    "url": "https://mcp.exa.ai/mcp"
-  },
   "superlogical": {
     "type": "http",
     "url": "https://www.superlogical.com/rex/community-mcp"
