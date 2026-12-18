@@ -241,7 +241,7 @@ host can set `MISE_SKIP_ACTIVATE=1` and use `mise bin-paths` instead.
 
 | Task | Defined in | What it does |
 | --- | --- | --- |
-| `mise update` | Global config (`scripts/update.sh`) | System packages first (Homebrew formulae on macOS, not apps; every apt package on Linux), then `mise self-update`, `mise upgrade`, and `scripts/plugins.sh` |
+| `mise update` | Global config (`scripts/update.sh`) | System packages first (Homebrew formulae on macOS, not apps; every apt package on Linux), then `mise self-update`, `mise upgrade`, and `scripts/plugins.sh --update` |
 | `mise run sync [host]...` | `mise.toml` | Records new agent skills from this host and each host, commits and pushes `agent-config/skills.json`, then on each host over SSH: `git pull --ff-only`, `sh scripts/private.sh`, and `mise bootstrap -y --skip user --skip-dirty --prune-dotfiles` |
 
 `mise <task>` runs a task when no built-in command has that name, so do not
@@ -451,22 +451,26 @@ runs `npx skills` only when an installed agent has one. A host with no coding
 agent on PATH skips both the agent skills and agent plugins steps.
 
 `agent-config/plugins.json` maps each agent plugin to its marketplace and is
-installed by the bootstrap the same way as `skills.json`: `scripts/agent-plugins.nu`
+installed by the bootstrap the same way as `skills.json`. `scripts/agent-plugins.nu`
 (run from `scripts/plugins.sh` after the skills step) registers each marketplace
-and installs each listed plugin for `claude`, `codex`, and `agy` when they are
+and installs each listed plugin for `claude` (across `~/.claude` and every
+profile under `~/.claude-profiles/*`), `codex`, and `agy` when they are
 on PATH, skipping ones the agent already has. For `agy`, it resolves each
 plugin's directory from the marketplace's `.claude-plugin/marketplace.json` and
 runs `agy plugin install https://github.com/<owner>/<repo>/tree/main/<subpath>`.
 A failure only warns. The public list covers `swe`, `lab`, `uni` and `rex-agents` from
 `agent-toolbox` and `obsidian` from `obsidianmd/obsidian-skills`, which is where
-the Obsidian skills ship; they are not installed via the skills CLI. A host's
-private overlay can add entries the public repo must not name: if
+the Obsidian skills ship. A host's
+private overlay can add entries the public repo must not name. When
 `private/agent-config/plugins.json` exists, its marketplaces and plugins merge
 on top. Either file can have a `claude` section with its own `marketplaces` and
-`plugins`, which only Claude Code installs: plugins that Codex and `agy` cannot
-use, such as the LSP plugins. Update plugins with `claude plugin update <plugin>@<marketplace>`
-(restart required), `codex plugin marketplace upgrade <marketplace>`, or
-`agy plugin install <github-url>`; none of them are in `skills.json`.
+`plugins`, which only Claude Code installs, such as the LSP plugins. During
+`mise update`, `scripts/plugins.sh --update` runs
+`nu scripts/agent-plugins.nu update`, which updates Claude marketplaces and
+installed plugins across all Claude profiles, runs
+`codex plugin marketplace upgrade`, reinstalls tracked `agy` plugins, and
+updates Hermes catalog plugins plus pinned tracked-marketplace SHA installs
+with `--force`.
 
 `agent-config/mcp.json` maps each Claude Code user-scope MCP server to the entry
 that `claude mcp add-json` takes. `scripts/agent-mcp.nu` (run from

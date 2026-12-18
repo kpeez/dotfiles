@@ -43,4 +43,4 @@ upgrade_packages() {
 upgrade_packages
 mise self-update --yes
 mise upgrade --yes
-sh scripts/plugins.sh
+sh scripts/plugins.sh --update
