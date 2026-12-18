@@ -435,8 +435,8 @@ overlay.
 
 `agent-config/skills.json` maps each global skill to its `npx skills add`
 source. Bootstrap installs any listed skill that is missing from the lock,
-`~/.agents/skills`, or an installed agent's `skills_dir` (`~/.claude/skills` and
-`~/.codex/skills`), and `agents.json` links `~/.gemini/config/skills` to
+`~/.agents/skills` (which Codex reads universally), or an installed agent's
+`skills_dir` (`~/.claude/skills`), and `agents.json` links `~/.gemini/config/skills` to
 `~/.agents/skills` for Gemini (Antigravity). When `terminal-browser` is
 installed through mise, `scripts/skills.nu` also links its bundled skills from
 `installs/github-zenbu-labs-terminal-browser/latest/skills/` so upgrades do not
@@ -535,9 +535,10 @@ stay in `~/.atuin/data`.
   threads without setup. OpenCode is skipped because its config
   and atuin plugin are linked from dotfiles. The private overlay can add agents
   in `private/agent-config/atuin-agents` (`agent:command` pairs). The script
-  links `~/.local/bin/atuin` to `installs/atuin/latest` and puts `~/.local/bin`
-  ahead of `PATH` before `atuin setup`, so hooks skip mise shim startup and stay
-  valid across atuin upgrades.
+  links `~/.local/bin/atuin` to `installs/atuin/latest`, puts `~/.local/bin`
+  ahead of `PATH` before `atuin setup`, and rewrites any `mise/shims/atuin`
+  references that `atuin setup` writes back to `~/.local/bin/atuin`, so hooks
+  skip mise shim startup and stay valid across atuin upgrades.
 
 ## macOS settings
 
