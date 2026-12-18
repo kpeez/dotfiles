@@ -8,22 +8,25 @@
 # and atuin plugin. The private overlay can add `agent:command` pairs separated
 # by spaces or newlines in `private/agent-config/atuin-agents`.
 #
-# Point `~/.local/bin/atuin` at mise's `installs/atuin/latest` binary and put
-# `~/.local/bin` ahead of PATH before `atuin setup`. Each hook call then runs
-# the binary directly instead of paying mise shim startup on every shell tool
-# call, and `latest` moves automatically when mise upgrades atuin.
+# Point `~/.local/bin/atuin` at mise's `installs/atuin/latest` binary, put
+# `~/.local/bin` ahead of PATH before `atuin setup`, and rewrite the `mise/shims`
+# path that `atuin setup` emits after resolving `current_exe()` under `installs/`.
+# Each hook call then runs the binary directly instead of paying mise shim
+# startup on every shell tool call, and `latest` moves automatically when mise
+# upgrades atuin.
 
 mise_bin=$(command -v mise 2>/dev/null || printf '%s\n' "$HOME/.local/bin/mise")
 atuin_bin=""
+mise_prefix=""
 if [ -x "$mise_bin" ]; then
   atuin_bin=$("$mise_bin" which atuin 2>/dev/null || true)
 fi
 case $atuin_bin in
   */installs/atuin/*)
-    prefix=${atuin_bin%%/installs/atuin/*}
+    mise_prefix=${atuin_bin%%/installs/atuin/*}
     rest=${atuin_bin#*/installs/atuin/}
     subpath=${rest#*/}
-    latest_bin="$prefix/installs/atuin/latest/$subpath"
+    latest_bin="$mise_prefix/installs/atuin/latest/$subpath"
     if [ -x "$latest_bin" ]; then
       atuin_bin=$latest_bin
     fi
@@ -56,4 +59,41 @@ for pair in claude-code:claude codex:codex antigravity:agy $extra; do
       echo "atuin: could not label Codex hooks" >&2
   fi
 done
+
+direct_bin="$HOME/.local/bin/atuin"
+shim_a="${mise_prefix:-$HOME/.local/share/mise}/shims/atuin"
+shim_b="$HOME/.local/share/mise/shims/atuin"
+if [ -x "$direct_bin" ] && command -v python3 >/dev/null 2>&1; then
+  python3 - "$direct_bin" "$shim_a" "$shim_b" \
+    "$HOME/.claude/settings.json" \
+    "$HOME/.claude.json" \
+    "$HOME/.codex/config.toml" \
+    "$HOME/.codex/hooks.json" \
+    "$HOME/.gemini/config/mcp_config.json" \
+    "$HOME/.hermes/config.yaml" \
+    "$HOME/.hermes/plugins/atuin/__init__.py" \
+    "$HOME/.pi/agent/mcp.json" \
+    "$HOME/.pi/agent/extensions/atuin.ts" <<'PY'
+import os
+import sys
+from pathlib import Path
+
+direct = sys.argv[1]
+shims = [s for s in dict.fromkeys(sys.argv[2:4]) if s and s != direct]
+for raw_path in sys.argv[4:]:
+    path = Path(raw_path)
+    if not path.is_file() or path.is_symlink():
+        continue
+    text = path.read_text(encoding="utf-8")
+    updated = text
+    for shim in shims:
+        updated = updated.replace(shim, direct)
+    if updated == text:
+        continue
+    tmp = path.with_name(f".{path.name}.atuin-tmp.{os.getpid()}")
+    tmp.write_text(updated, encoding="utf-8")
+    tmp.chmod(path.stat().st_mode & 0o777)
+    tmp.replace(path)
+PY
+fi
 exit 0
