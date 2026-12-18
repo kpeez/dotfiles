@@ -432,9 +432,13 @@ OpenCode's user configuration and local integrations live in the private
 overlay.
 
 `agent-config/skills.json` maps each global skill to its `npx skills add`
-source. Bootstrap installs the listed skills a host is missing into
-`~/.agents/skills` and links them into `~/.claude/skills`; `agents.json` also links
-`~/.gemini/config/skills` to `~/.agents/skills` for Gemini (Antigravity). The
+source. Bootstrap installs any listed skill that is missing from the lock,
+`~/.agents/skills`, or an installed agent's `skills_dir` (`~/.claude/skills` and
+`~/.codex/skills`), and `agents.json` links `~/.gemini/config/skills` to
+`~/.agents/skills` for Gemini (Antigravity). When `terminal-browser` is
+installed through mise, `scripts/skills.nu` also links its bundled skills from
+`installs/github-zenbu-labs-terminal-browser/latest/skills/` so upgrades do not
+leave version-pinned links behind. The
 skills CLI runs through `npx skills`. To add a skill, install it on any host
 with `npx skills add <source> -g -a claude-code`, then run `mise run sync`,
 which records new skills in `agent-config/skills.json` and commits it. Removing a skill from
@@ -443,8 +447,8 @@ host before the next `mise run sync`, because sync records any skill still
 in a host's lock. Rex's skill and the agent-toolbox plugin skills are not in the list.
 The skills step passes `--agent` for the `skills_agent` of each installed agent in
 `agent-config/agents.json` (`claude-code` for `claude`, `codex` for `codex`), and
-installs nothing when no installed agent has one. A host with none of `claude`,
-`codex`, or `agy` on PATH skips both the agent skills and agent plugins steps.
+runs `npx skills` only when an installed agent has one. A host with no coding
+agent on PATH skips both the agent skills and agent plugins steps.
 
 `agent-config/plugins.json` maps each agent plugin to its marketplace and is
 installed by the bootstrap the same way as `skills.json`: `scripts/agent-plugins.nu`
@@ -517,9 +521,10 @@ stay in `~/.atuin/data`.
   because atuin has no command hooks for it. Atuin captures Antigravity's
   threads without setup. OpenCode is skipped because its config
   and atuin plugin are linked from dotfiles. The private overlay can add agents
-  in `private/agent-config/atuin-agents` (`agent:command` pairs). Since atuin
-  18.25.0 the hooks name atuin by its mise shim, so an atuin upgrade does not
-  break them.
+  in `private/agent-config/atuin-agents` (`agent:command` pairs). The script
+  links `~/.local/bin/atuin` to `installs/atuin/latest` and puts `~/.local/bin`
+  ahead of `PATH` before `atuin setup`, so hooks skip mise shim startup and stay
+  valid across atuin upgrades.
 
 ## macOS settings
 

@@ -2,6 +2,7 @@
   "claude": {
     "command": "claude",
     "skills_agent": "claude-code",
+    "skills_dir": "~/.claude/skills",
     "links": {
       "~/.claude/CLAUDE.md": "private/agent-config/AGENTS.md",
       "~/.claude/statusline.py": "agent-config/claude-statusline.py"
@@ -10,6 +11,7 @@
   "codex": {
     "command": "codex",
     "skills_agent": "codex",
+    "skills_dir": "~/.codex/skills",
     "links": {
       "~/.codex/AGENTS.md": "private/agent-config/AGENTS.md"
     }
