@@ -404,8 +404,10 @@ This repo does not
 own `~/.claude/settings.json`, `~/.claude.json`, `~/.codex/config.toml`, or
 `~/.gemini/config/mcp_config.json`; `scripts/atuin-agents.sh` adds only
 atuin's hook and MCP entries to them.
-`scripts/agent-mcp.nu` also adds the Claude Code MCP servers listed in
-`agent-config/mcp.json` to `~/.claude.json` (see below). The private
+`scripts/agent-mcp.nu` syncs the shared Claude Code MCP servers in
+`agent-config/mcp.json` into `~/.claude.json` and each `~/.claude-profiles/*/.claude.json`,
+and registers or removes Crest's MCP server across present clients depending on
+whether Crest is installed on the host (see below). The private
 overlay can merge shared keys into a host's Claude settings with a
 `merge = true` dotfiles entry, which writes only the keys in its source and
 leaves the rest of the file to Claude Code.
@@ -472,16 +474,23 @@ installed plugins across all Claude profiles, runs
 updates Hermes catalog plugins plus pinned tracked-marketplace SHA installs
 with `--force`.
 
-`agent-config/mcp.json` maps each Claude Code user-scope MCP server to the entry
+`agent-config/mcp.json` maps each shared Claude Code user-scope MCP server to the entry
 that `claude mcp add-json` takes. `scripts/agent-mcp.nu` (run from
-`scripts/plugins.sh` after the plugins step, only when `claude` is on PATH) reads
-the host's `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json` when that
-variable is set. It adds a listed server the host lacks, and replaces one whose
-entry differs. It never removes a server that is not listed, so a host can keep
-extras, and atuin's server stays with `atuin-agents.sh`. A server that needs
-OAuth still needs a one-time `/mcp` sign-in on each host. A failure only warns.
-If `private/agent-config/mcp.json` exists, its servers merge on top, and a
-private entry wins.
+`scripts/plugins.sh` after the plugins step) syncs those servers into
+`~/.claude.json` and each `~/.claude-profiles/*/.claude.json` (or
+`$CLAUDE_CONFIG_DIR/.claude.json` when that variable is set). It adds a listed
+server the host lacks, replaces one whose entry differs, and leaves unlisted
+servers alone so host extras and atuin stay intact. When `private/agent-config/mcp.json`
+exists, its servers merge on top and win on conflict. `scripts/agent-mcp.nu`
+also checks for Crest (`crest-browser` on `PATH` or
+`/Applications/Crest.app/Contents/Helpers/crest-browser`). On a host with Crest
+installed, it upserts the `crest` MCP server across present clients (`claude`
+and its profiles, `~/.codex/config.toml`, `~/.gemini/config/mcp_config.json`,
+host-local non-symlink `~/.config/opencode/opencode.json`,
+`~/.hermes/config.yaml` and Hermes profiles with `trust: untrusted` and
+`delete_history` excluded, and `~/.pi/agent/mcp.json`). On a headless host
+without Crest, it removes `crest` from those client configs cleanly. A server
+that needs OAuth still needs a one-time `/mcp` sign-in on each host.
 
 ## Shell history
 
