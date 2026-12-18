@@ -1,18 +1,34 @@
 #!/usr/bin/env nu
 # Keep the global agent skills that the skills CLI (`npx skills add -g`)
-# installs in step with agent-config/skills.json. The CLI's own lock file
-# records each install, but it holds timestamps and hashes that change on
-# every install, so the repository keeps only names and sources.
+# installs in step with agent-config/skills.json, and link terminal-browser's
+# bundled skills through mise's `latest` path when terminal-browser is present.
+# The skills CLI lock file holds timestamps and hashes that change on every
+# install, so the repository keeps only names and sources.
 
 const root = path self ..
 const manifest = path self ../agent-config/skills.json
 const agents_table = path self ../agent-config/agents.json
 
+def home [] { $env.HOME }
+
+def expand-home [p: string] {
+  if ($p | str starts-with "~") { (home) | path join ($p | str substring 2..) } else { $p }
+}
+
+def installed [command: string] {
+  which $command | where type == external | is-not-empty
+}
+
+def link-target [p: string] {
+  let r = (^readlink $p | complete)
+  if $r.exit_code == 0 { $r.stdout | str trim } else { null }
+}
+
 def lock-path [] {
   if ($env.XDG_STATE_HOME? | is-not-empty) {
     $env.XDG_STATE_HOME | path join skills .skill-lock.json
   } else {
-    $nu.home-dir | path join .agents .skill-lock.json
+    (home) | path join .agents .skill-lock.json
   }
 }
 
@@ -23,11 +39,17 @@ def locked [extra: list<path> = []] {
   | flatten | uniq-by name
 }
 
-# The skills CLI agent name of each installed agent that has one.
+# Each installed agent that receives skills through the skills CLI.
 def skills-agents [] {
   open $agents_table | transpose agent spec
-  | where {|a| (which $a.spec.command | where type == external | is-not-empty) and ("skills_agent" in $a.spec) }
-  | each {|a| $a.spec.skills_agent }
+  | where {|a| (installed $a.spec.command) and ("skills_agent" in $a.spec) }
+  | each {|a|
+    {
+      agent: $a.agent
+      skills_agent: $a.spec.skills_agent
+      skills_dir: (expand-home ($a.spec.skills_dir? | default $"~/.($a.agent)/skills"))
+    }
+  }
 }
 
 def listed [] { open $manifest | get skills | transpose name source }
@@ -47,15 +69,67 @@ def unrecorded [extra: list<path> = []] {
   locked $extra | where name not-in $names
 }
 
-# Install each listed skill that the lock does not hold yet.
+def skill-missing [name: string, have: list<string>, agents: list<record>] {
+  let shared = ((home) | path join ".agents" "skills" $name)
+  ($name not-in $have) or (not ($shared | path exists)) or ($agents | any {|a| not (($a.skills_dir | path join $name) | path exists) })
+}
+
+# `terminal-browser setup` resolves symlinks via current_exe(), which pins a
+# version folder that breaks after `mise upgrade` and `mise prune`. Point each
+# client's skill link at `installs/.../latest/skills/...` instead.
+def sync-terminal-browser [] {
+  let mise_data = ($env.MISE_DATA_DIR? | default ((home) | path join ".local" "share" "mise"))
+  let tb_skills = ($mise_data | path join "installs" "github-zenbu-labs-terminal-browser" "latest" "skills")
+  let tb_present = ($tb_skills | path exists) and ((installed "terminal-browser") or (($mise_data | path join "shims" "terminal-browser") | path exists))
+  let any_agent = (open $agents_table | values | any {|spec| installed $spec.command })
+  let rows = [
+    {
+      link: ((home) | path join ".agents" "skills" "terminal-browser")
+      source: ($tb_skills | path join "default" "terminal-browser")
+      active: ($tb_present and $any_agent)
+    }
+    {
+      link: ((home) | path join ".claude" "skills" "terminal-browser")
+      source: ($tb_skills | path join "default" "terminal-browser")
+      active: ($tb_present and (installed "claude"))
+    }
+    {
+      link: ((home) | path join ".codex" "skills" "terminal-browser")
+      source: ($tb_skills | path join "codex" "terminal-browser")
+      active: ($tb_present and (installed "codex"))
+    }
+  ]
+
+  for row in $rows {
+    let current = (link-target $row.link)
+    if $row.active and ($row.source | path exists) {
+      if $current == $row.source { continue }
+      if (not ($row.link | path exists --no-symlink)) or ($current != null and ($current | str contains "terminal-browser")) {
+        mkdir ($row.link | path dirname)
+        ^ln -sfn $row.source $row.link
+        print $"skills: linked ($row.link)"
+      } else {
+        print -e $"skills: ($row.link) exists and is not a terminal-browser link; left alone"
+      }
+    } else if ($current != null and ($current | str contains "github-zenbu-labs-terminal-browser")) {
+      rm $row.link
+      print $"skills: removed ($row.link)"
+    }
+  }
+}
+
+# Install each listed skill that is missing from the lock or from an installed
+# agent's skills folder, then refresh terminal-browser skill links.
 def main [] {
+  sync-terminal-browser
   let have = (locked | get name)
-  let agents = (skills-agents | each {|agent| [--agent $agent] } | flatten)
+  let agents = (skills-agents)
   if ($agents | is-empty) { return }
-  let missing = (listed | where name not-in $have)
+  let agent_flags = ($agents | each {|a| [--agent $a.skills_agent] } | flatten)
+  let missing = (listed | where {|s| skill-missing $s.name $have $agents })
   for skill in $missing {
     print $"skills: installing ($skill.name) from ($skill.source)"
-    ^npx --yes skills add $skill.source --skill $skill.name --global ...$agents --yes
+    ^npx --yes skills add $skill.source --skill $skill.name --global ...$agent_flags --yes
   }
 }
 
