@@ -128,11 +128,17 @@ if ($mise_bin | is-empty) {
   # activate embeds the PATH, original PATH and environment diff of the
   # session that ran it. Drop them so a cached copy cannot restore them; mise's
   # pre_prompt hook computes them from the live environment.
+  # mise still emits `from csv --no-infer`; Nu 0.118 deprecated the flag
+  # (all-string is the default there), so scrub it only on Nu >= 0.118,
+  # where dropping it cannot bring back numeric inference.
+  let nu_parts = ($nu_version.version | split row '.' | each {|part| $part | into int })
+  let drop_no_infer = ($nu_parts.0 > 0) or (($nu_parts.0 == 0) and ($nu_parts.1 >= 118))
   do $refresh mise-activation (do $stamp $mise_bin) {
     ^mise activate nu
     | str replace --regex `(?m)^\s*\$env\.__MISE_ORIG_PATH = r#'[^\n]*\n` ''
     | str replace --regex `(?m)^\s*\$env\.PATH = \(r#'[^\n]*\n` ''
     | str replace --regex `(?m)^\s*'[^']*' \| parse vars \| update-env\n` ''
+    | if $drop_no_infer { str replace --all ' --no-infer' '' } else { $in }
   }
 }
 

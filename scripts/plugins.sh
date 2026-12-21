@@ -31,7 +31,7 @@ if command -v tmux >/dev/null 2>&1; then
         warn "tmux plugin install failed"; }
 fi
 
-# parquet needs a cargo install that matches the Nu version; see docs/reference.md.
+# Nu plugins must match the Nu version; see docs/reference.md.
 if command -v nu >/dev/null 2>&1; then
     nu "$root/scripts/nu-plugins.nu" || warn "Nu plugin registration incomplete"
 fi

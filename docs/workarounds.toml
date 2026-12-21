@@ -43,3 +43,10 @@ remove_when = "Ubuntu's nvidia-dkms package creates `/var/run/reboot-required` a
 anchors = [
   { path = "scripts/update.sh", text = 'check_nvidia_module() {' },
 ]
+
+[mise-nu-no-infer]
+remove_when = "Every host's `mise activate nu` output no longer contains `--no-infer` (`mise activate nu | grep no-infer` finds nothing)."
+anchors = [
+  { path = "home/.config/nushell/config.nu", text = 'str replace --all' },
+]
+upstream = "https://github.com/jdx/mise/issues/17257"

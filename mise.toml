@@ -39,8 +39,8 @@ raw = true
 run = 'sh scripts/sync.sh ${usage_host:-}'
 
 [doctor.checks.nu-plugins]
-description = "Nu plugins polars, parquet and query are registered at existing paths"
-run = """nu -c 'let ok = (plugin list | where {|p| $p.filename | path exists } | get name); if ([polars parquet query] | any {|n| $n not-in $ok }) { exit 1 }'"""
+description = "Nu plugins polars and query are registered at existing paths"
+run = """nu -c 'let ok = (plugin list | where {|p| $p.filename | path exists } | get name); if ([polars query] | any {|n| $n not-in $ok }) { exit 1 }'"""
 hint = "cd ~/.dotfiles; sh scripts/plugins.sh"
 
 [doctor.checks.agent-skills]

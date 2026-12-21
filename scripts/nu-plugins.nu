@@ -2,11 +2,11 @@
 # Register the Nu plugins every host should have.
 #
 # polars and query ship with Nu's brew formula and distro package, and must
-# match the Nu version. parquet is a separate crate, installed with cargo.
+# match the Nu version.
 # Run this after installing or upgrading Nu or a plugin. Registration is
 # idempotent: a plugin that already points at the binary found here is kept.
 
-const plugins = [polars parquet query]
+const plugins = [polars query]
 
 # Directories that can hold plugin binaries, best match first: next to the
 # running Nu (brew keeps its plugins there), the distro plugin directory, then

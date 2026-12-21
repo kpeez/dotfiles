@@ -279,7 +279,7 @@ Notes on `sync`:
 
 `mise doctor project` runs five checks from `mise.toml`:
 
-- `nu-plugins` checks that the Nu plugins `polars`, `parquet`, and `query` are
+- `nu-plugins` checks that the Nu plugins `polars` and `query` are
   registered at paths that exist.
 - `agent-skills` checks that `agent-config/skills.json` lists every installed
   skill.
@@ -353,14 +353,17 @@ server starts; `prefix Ctrl-S` and `prefix Ctrl-R` save and restore by hand.
 
 ### Nu plugins
 
-Every host registers `polars`, `parquet`, and `query`. Each must match the
-host's Nu version.
+Every host registers `polars` and `query`. Each must match the host's Nu
+version.
 
 - macOS: `brew:nushell` ships `polars` and `query`. Linux with root: the
   distro package puts them in `/usr/libexec/nushell`. Elsewhere:
   `cargo install --locked nu_plugin_polars nu_plugin_query --version <nu version>`.
-- `parquet` is a separate crate that tracks Nu's minor version: Nu 0.116
-  needs `cargo install --locked nu_plugin_parquet --version 0.26.0`.
+- `parquet` is not installed. The latest `nu_plugin_parquet` release
+  (0.27.0) targets nu-plugin 0.117, and Nu 0.118 rejects it. Revisit when
+  upstream ships a build against the host's nu-plugin version; until then,
+  use `polars` for Parquet files. A local patched build existed briefly in
+  December 2026 and was removed; do not rebuild it by hand.
 
 `nu scripts/nu-plugins.nu` registers each plugin from the first binary found
 next to `nu`, in `/usr/libexec/nushell`, `~/.cargo/bin`, `~/.local/bin`, or
