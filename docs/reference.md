@@ -221,7 +221,8 @@ a toolchain, such as Go or CMake, declares it in its own `mise.toml`.
   folder so auto-updates do not break them.
 - `self_update.auto = true` updates mise itself.
   `self_update.minimum_release_age = "0s"` takes each mise release as soon as
-  it is published; the 24-hour delay still holds every other tool.
+  it is published. A tool's own `minimum_release_age` option shortens the
+  24-hour delay for that tool.
 - `github.credential_command` gives mise the `gh auth login` token, so update
   checks avoid GitHub's anonymous rate limit.
 

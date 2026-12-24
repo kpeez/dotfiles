@@ -41,7 +41,7 @@ lazygit = "latest"
 # Languages and build
 node = "latest"
 bun = "latest"
-uv = "latest"
+uv = { version = "latest", minimum_release_age = "6h" }
 "pipx:pyrefly" = "latest"
 rust = "latest"
 just = "latest"
@@ -56,7 +56,7 @@ hyperfine = "latest"
 # Homebrew follows only stable tags, so take the newest build from GitHub.
 # version_prefix = "b" ignores the assetless v1.0.0 tag.
 # macOS only: a Linux host needs a CUDA asset_pattern first.
-"github:ggml-org/llama.cpp" = { version = "latest", prerelease = true, version_prefix = "b", os = ["darwin"] }
+"github:ggml-org/llama.cpp" = { version = "latest", minimum_release_age = "0s", prerelease = true, version_prefix = "b", os = ["darwin"] }
 # GPU process monitor. NVIDIA only, so Linux hosts only.
 "pipx:nvitop" = { version = "latest", os = ["linux"] }
 
