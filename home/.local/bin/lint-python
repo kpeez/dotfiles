@@ -34,6 +34,10 @@ def main() -> int:
         data = json.load(sys.stdin)
         tool_input = data.get("tool_input") or {}
         file_path = tool_input.get("file_path") or ""
+        if isinstance(file_path, str) and file_path and not Path(file_path).is_absolute():
+            cwd = data.get("cwd") or ""
+            if isinstance(cwd, str) and cwd:
+                file_path = str(Path(cwd) / file_path)
         files = [file_path] if isinstance(file_path, str) else []
     files = [f for f in files if f.endswith(".py")]
     if not files:
@@ -70,13 +74,9 @@ if [ "$#" -gt 0 ]; then
   exec python3 -c "$py_code" "$@"
 fi
 
-payload=
-while IFS= read -r line || [ -n "$line" ]; do
-  payload="$payload$line
-"
-done
+payload=$(cat)
 case $payload in
-  *.py*) ;;
+  *'.py"'*) ;;
   *) exit 0 ;;
 esac
 
