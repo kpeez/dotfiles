@@ -7,6 +7,7 @@
 
 const root = path self ..
 const manifest = path self ../agent-config/skills.json
+const private_manifest = path self ../private/agent-config/skills.json
 const agents_table = path self ../agent-config/agents.json
 
 def home [] { $env.HOME }
@@ -52,7 +53,23 @@ def skills-agents [] {
   }
 }
 
-def listed [] { open $manifest | get skills | transpose name source }
+def public-listed [] {
+  open $manifest | get -o skills | default {}
+}
+
+def private-listed [] {
+  if ($private_manifest | path exists) {
+    open $private_manifest | get -o skills | default {}
+  } else {
+    {}
+  }
+}
+
+# A host's private overlay can add skills the public repo must not name.
+# Private entries merge on top of the public list and win on conflict.
+def listed [] {
+  (public-listed) | merge (private-listed) | transpose name source
+}
 
 # A tree URL keeps the branch that a lock entry was installed from.
 def source-of [entry: record] {
@@ -133,12 +150,14 @@ def main [] {
   }
 }
 
-# Merge the lock into the manifest. Returns the recorded skills; rewrites the
-# manifest only when something changed.
+# Merge unrecorded lock entries into the public manifest. Private skills stay
+# in private/agent-config/skills.json and are never copied into the public file.
 def record-merge [locks: list<path>] {
   let new = (unrecorded $locks | each {|row| { name: $row.name, source: (source-of $row.entry) } })
+  if ($new | is-empty) { return $new }
   let doc = (open $manifest)
-  let skills = ((listed) ++ $new | sort-by name | reduce --fold {} {|row, acc| $acc | insert $row.name $row.source })
+  let base = (public-listed | transpose name source)
+  let skills = ($base ++ $new | sort-by name | reduce --fold {} {|row, acc| $acc | insert $row.name $row.source })
   let updated = ($doc | update skills $skills)
   if ($updated != $doc) {
     $updated | to json --indent 2 | $"($in)\n" | save --force $manifest
@@ -164,10 +183,10 @@ def "main record-commit" [...locks: path] {
   print $"skills: committed agent-config/skills.json \(($new | get name | str join ', ')\)"
 }
 
-# Fail when the lock holds a skill that the manifest does not list.
+# Fail when the lock holds a skill that neither the public nor private manifest lists.
 def "main check" [] {
   let new = (unrecorded | get name)
   if ($new | is-not-empty) {
-    error make --unspanned { msg: $"not in agent-config/skills.json: ($new | str join ', ')" }
+    error make --unspanned { msg: $"not in agent-config/skills.json \(or private/agent-config/skills.json\): ($new | str join ', ')" }
   }
 }

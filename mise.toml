@@ -44,9 +44,9 @@ run = """nu -c 'let ok = (plugin list | where {|p| $p.filename | path exists } |
 hint = "cd ~/.dotfiles; sh scripts/plugins.sh"
 
 [doctor.checks.agent-skills]
-description = "agent-config/skills.json lists every skill in the skills CLI lock"
+description = "agent-config/skills.json (and private overlay) lists every skill in the skills CLI lock"
 run = "nu scripts/skills.nu check"
-hint = "cd ~/.dotfiles; nu scripts/skills.nu record, then commit agent-config/skills.json"
+hint = "cd ~/.dotfiles; nu scripts/skills.nu record, then commit agent-config/skills.json (or add private skills to private/agent-config/skills.json)"
 
 [doctor.checks.workarounds]
 description = "Each docs/workarounds.toml anchor exists in its file"

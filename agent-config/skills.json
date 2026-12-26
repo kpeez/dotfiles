@@ -6,6 +6,7 @@
     "hf-cli": "huggingface/skills",
     "inference-optimisation": "sybil-solutions/inference-optimisation-skill",
     "property-based-testing": "trailofbits/skills",
+    "research-visuals": "google-gemini/demolab",
     "shadcn": "shadcn/ui"
   }
 }

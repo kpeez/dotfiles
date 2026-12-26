@@ -282,8 +282,8 @@ Notes on `sync`:
 
 - `nu-plugins` checks that the Nu plugins `polars` and `query` are
   registered at paths that exist.
-- `agent-skills` checks that `agent-config/skills.json` lists every installed
-  skill.
+- `agent-skills` checks that `agent-config/skills.json` (plus
+  `private/agent-config/skills.json` when present) lists every installed skill.
 - `workarounds` checks that every anchor in
   [`docs/workarounds.toml`](workarounds.toml) exists in its file.
 - `agent-links` checks that each installed coding agent has its instruction
@@ -438,7 +438,9 @@ OpenCode's user configuration and local integrations live in the private
 overlay.
 
 `agent-config/skills.json` maps each global skill to its `npx skills add`
-source. Bootstrap installs any listed skill that is missing from the lock,
+source. When `private/agent-config/skills.json` exists, its `skills` entries
+merge on top and win on conflict, and `record` / `mise run sync` keep those
+private entries out of the public `agent-config/skills.json`. Bootstrap installs any listed skill that is missing from the lock,
 `~/.agents/skills` (which Codex reads universally), or an installed agent's
 `skills_dir` (`~/.claude/skills`), and `agents.json` links `~/.gemini/config/skills` to
 `~/.agents/skills` for Gemini (Antigravity). When `terminal-browser` is
