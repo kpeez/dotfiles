@@ -114,31 +114,28 @@ let tool = {|name: string, install?: string|
   }
 }
 
-# mise. The generated module is named after its file, so it must export `main`
-# rather than a command of the same name. Three cases:
+# mise. Nu names a module after its file, so `mise.nu` makes the module's `main`
+# the `mise` command, with mise's own completions. Three cases:
 #   - available and enabled: the real activation module (installs hooks);
-#   - available but MISE_SKIP_ACTIVATE is set: dispatch to `mise` with no hooks;
+#   - available but MISE_SKIP_ACTIVATE is set: an empty module, so `mise` stays
+#     the external command, with no hooks;
 #   - absent: a clear error when `mise` is used explicitly.
 let mise_bin = (do $tool mise)
 if ($mise_bin | is-empty) {
-  do $refresh mise-activation absent { 'export def main [...args] { error make {msg: "mise is not installed"} }' }
+  do $refresh mise absent { 'export def --wrapped main [...args] { error make {msg: "mise is not installed"} }' }
 } else if ($env.MISE_SKIP_ACTIVATE? != null) {
-  do $refresh mise-activation "skip" { 'export def main [...args] { ^mise ...$args }' }
+  do $refresh mise skip { "# MISE_SKIP_ACTIVATE is set; mise stays an external command" }
 } else {
   # activate embeds the PATH, original PATH and environment diff of the
   # session that ran it. Drop them so a cached copy cannot restore them; mise's
   # pre_prompt hook computes them from the live environment.
-  # mise still emits `from csv --no-infer`; Nu 0.118 deprecated the flag
-  # (all-string is the default there), so scrub it only on Nu >= 0.118,
-  # where dropping it cannot bring back numeric inference.
-  let nu_parts = ($nu_version.version | split row '.' | each {|part| $part | into int })
-  let drop_no_infer = ($nu_parts.0 > 0) or (($nu_parts.0 == 0) and ($nu_parts.1 >= 118))
-  do $refresh mise-activation (do $stamp $mise_bin) {
+  # The module's `main` also declares `--help`, so Nu answers `mise run --help`
+  # with its own signature. Undeclared, the flag passes through to mise.
+  do $refresh mise (do $stamp $mise_bin) {
     ^mise activate nu
     | str replace --regex `(?m)^\s*\$env\.__MISE_ORIG_PATH = r#'[^\n]*\n` ''
     | str replace --regex `(?m)^\s*\$env\.PATH = \(r#'[^\n]*\n` ''
-    | str replace --regex `(?m)^\s*'[^']*' \| parse vars \| update-env\n` ''
-    | if $drop_no_infer { str replace --all ' --no-infer' '' } else { $in }
+    | str replace ', --help, ...rest' ', ...rest'
   }
 }
 

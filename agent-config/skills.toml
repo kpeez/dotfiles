@@ -1,0 +1,22 @@
+# Global agent skills. The private overlay links this file into
+# ~/.config/mise/conf.d on hosts where a coding agent runs. scripts/plugins.sh
+# links the skills into each agent's folder; see docs/reference.md, "Agents".
+[settings]
+# `[skills]` needs this.
+experimental = true
+# Leave out mise's own skill.
+skills.builtin = false
+# Codex, OpenCode, pi, and Antigravity read ~/.agents/skills. Claude Code reads
+# ~/.claude/skills.
+skills.global_dirs = [".agents/skills", ".claude/skills"]
+
+# `path` defaults to skills/<name> in the repository.
+[skills]
+anatomy = { source = "github:wheresryan22/anatomy", path = "." }
+find-skills = { source = "github:vercel-labs/skills" }
+gh-stack = { source = "github:github/gh-stack" }
+hf-cli = { source = "github:huggingface/skills" }
+inference-optimisation = { source = "github:sybil-solutions/inference-optimisation-skill" }
+property-based-testing = { source = "github:trailofbits/skills", path = "plugins/property-based-testing/skills/property-based-testing" }
+research-visuals = { source = "github:google-gemini/demolab" }
+shadcn = { source = "github:shadcn-ui/ui" }

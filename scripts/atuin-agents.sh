@@ -70,8 +70,6 @@ if [ -x "$direct_bin" ] && command -v python3 >/dev/null 2>&1; then
     "$HOME/.codex/config.toml" \
     "$HOME/.codex/hooks.json" \
     "$HOME/.gemini/config/mcp_config.json" \
-    "$HOME/.hermes/config.yaml" \
-    "$HOME/.hermes/plugins/atuin/__init__.py" \
     "$HOME/.pi/agent/mcp.json" \
     "$HOME/.pi/agent/extensions/atuin.ts" <<'PY'
 import os

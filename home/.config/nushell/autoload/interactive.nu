@@ -76,7 +76,7 @@ alias pbc = clip copy52
 # Shared tools and prompt; Fish remains the account login shell.
 source ($nu.default-config-dir | path join "generated/atuin.nu")
 source ($nu.default-config-dir | path join "generated/atuin-completions.nu")
-use ($nu.default-config-dir | path join "generated/mise-activation.nu")
+use ($nu.default-config-dir | path join "generated/mise.nu")
 source ($nu.default-config-dir | path join "generated/oh-my-posh.nu")
 source ($nu.default-config-dir | path join "generated/zoxide.nu")
 source ($nu.default-config-dir | path join "generated/worktrunk.nu")
@@ -86,22 +86,6 @@ source ($nu.default-config-dir | path join "generated/worktrunk.nu")
 let carapace_completer = {|spans: list<string>|
   if (which carapace | is-empty) { return null }
   CARAPACE_LENIENT=1 carapace $spans.0 nushell ...$spans | from json
-}
-
-# mise is internal (mise's own Nu activation wrapper), so the external completer
-# never sees it. Bridge its args to carapace's mise completions instead.
-def "nu-complete mise" [buffer: string, place: record] {
-  if (which carapace | is-empty) { return [] }
-  let tokens = ($buffer | str substring ..<$place.cursor | str replace --regex '\n+$' '' | split row -r '\s+')
-  CARAPACE_LENIENT=1 carapace mise nushell ...$tokens | from json | default []
-}
-
-def --env --wrapped mise [...args: string@"nu-complete mise"] {
-  if ($args | is-empty) {
-    mise-activation
-  } else {
-    mise-activation $args.0 ...($args | skip 1)
-  }
 }
 
 # Nu binds completer input by parameter name; `place.command` is the token list.

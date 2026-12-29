@@ -13,7 +13,7 @@ dotfiles.relative_symlinks = true
 
 [dotfile_groups.macos]
 root = "macos"
-exclude = [".config/karabiner/**"]
+exclude = [".config/karabiner/**", "**/.DS_Store"]
 
 [dotfile_groups.linux]
 root = "linux"
@@ -27,31 +27,26 @@ login_shell = "fish"
 [bootstrap.hooks]
 post-tools = [
   "sh {{ config_root }}/scripts/atuin-agents.sh",
-  "sh {{ config_root }}/scripts/plugins.sh",
+  "{{ mise_bin }} exec -- sh {{ config_root }}/scripts/plugins.sh",
   "sh -c 'command -v rex >/dev/null 2>&1 || exit 0; rex skill setup || echo \"rex: skill setup failed\" >&2'",
 ]
 
 [tasks.sync]
-description = "Record agent skills from this host and SSH hosts, then pull ~/.dotfiles (and ~/.dotfiles/private) and run mise bootstrap on the SSH hosts"
-usage = 'arg "[host]…" help="SSH host names from ~/.ssh/config; with none, only this host is recorded"'
+description = "Push ~/.dotfiles, then pull it (and ~/.dotfiles/private) and run mise bootstrap on SSH hosts"
+usage = 'arg "<host>…" help="SSH host names from ~/.ssh/config"'
 quiet = true
 raw = true
-run = 'sh scripts/sync.sh ${usage_host:-}'
+run = 'sh scripts/sync.sh ${usage_host}'
 
 [doctor.checks.nu-plugins]
 description = "Nu plugins polars and query are registered at existing paths"
 run = """nu -c 'let ok = (plugin list | where {|p| $p.filename | path exists } | get name); if ([polars query] | any {|n| $n not-in $ok }) { exit 1 }'"""
 hint = "cd ~/.dotfiles; sh scripts/plugins.sh"
 
-[doctor.checks.agent-skills]
-description = "agent-config/skills.json (and private overlay) lists every skill in the skills CLI lock"
-run = "nu scripts/skills.nu check"
-hint = "cd ~/.dotfiles; nu scripts/skills.nu record, then commit agent-config/skills.json (or add private skills to private/agent-config/skills.json)"
-
 [doctor.checks.workarounds]
-description = "Each docs/workarounds.toml anchor exists in its file"
+description = "Each docs/workarounds.toml anchor exists in its file, and no workaround is due for removal"
 run = "uv run --script scripts/workarounds.py"
-hint = "Fix the anchor in docs/workarounds.toml, or delete the entry if the workaround is gone"
+hint = "Fix the anchor in docs/workarounds.toml, or delete the workaround and its entry if it is due"
 
 [doctor.checks.agent-links]
 description = "Each installed coding agent has its instruction links, and no absent agent keeps them"

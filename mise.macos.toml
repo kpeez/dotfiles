@@ -35,10 +35,8 @@ builtin = "tool-update"
 "macos-app:chatgpt" = { cask = "chatgpt", adopt = true }
 "macos-app:claude" = { cask = "claude", adopt = true }
 "brew-cask:codexbar" = "latest"
-"macos-app:comfy" = { cask = "comfy", adopt = true }
 "macos-app:crest-browser" = { cask = "crest-browser", adopt = true }
 "macos-app:discord" = { cask = "discord", adopt = true }
-"macos-app:fantastical" = { cask = "fantastical", adopt = true }
 "brew-cask:gcloud-cli" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:google-chrome" = "latest"
@@ -88,28 +86,28 @@ stderr_path = "~/Library/Logs/mise-brew-upgrade.log"
 
 # macOS preferences: typed sections first, then raw `defaults` domains.
 
-[bootstrap.macos.dock]
+[bootstrap.settings.macos.dock]
 autohide = true
 orientation = "left"
 magnification = true
 show_recents = false
 mru_spaces = false
 
-[bootstrap.macos.finder]
+[bootstrap.settings.macos.finder]
 show_pathbar = true
 show_status_bar = true
 preferred_view_style = "list"
 
-[bootstrap.macos.keyboard]
+[bootstrap.settings.macos.keyboard]
 automatic_spelling_correction = false
 automatic_capitalization = false
 fn_state = false
 
-[bootstrap.macos.trackpad]
+[bootstrap.settings.macos.trackpad]
 tap_to_click = true
 three_finger_drag = false
 
-[bootstrap.macos.defaults.NSGlobalDomain]
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
 KeyRepeat = 5.0
 InitialKeyRepeat = 25.0
 AppleShowAllExtensions = true
@@ -124,12 +122,12 @@ AppleMeasurementUnits = "Inches"
 AppleTemperatureUnit = "Fahrenheit"
 AppleICUForce24HourTime = true
 
-[bootstrap.macos.defaults."com.apple.dock"]
+[bootstrap.settings.macos.defaults."com.apple.dock"]
 tilesize = 46.0
 largesize = 76.0
 show-process-indicators = true
 
-[bootstrap.macos.defaults."com.apple.finder"]
+[bootstrap.settings.macos.defaults."com.apple.finder"]
 AppleShowAllFiles = "false"
 FXDefaultSearchScope = "SCcf"
 NewWindowTarget = "PfHm"
@@ -137,17 +135,17 @@ ShowHardDrivesOnDesktop = false
 ShowExternalHardDrivesOnDesktop = true
 ShowRemovableMediaOnDesktop = false
 
-[bootstrap.macos.defaults."com.apple.desktopservices"]
+[bootstrap.settings.macos.defaults."com.apple.desktopservices"]
 DSDontWriteNetworkStores = true
 DSDontWriteUSBStores = true
 
-[bootstrap.macos.defaults."com.apple.AppleMultitouchTrackpad"]
+[bootstrap.settings.macos.defaults."com.apple.AppleMultitouchTrackpad"]
 TrackpadRightClick = true
 
-[bootstrap.macos.defaults."com.apple.driver.AppleBluetoothMultitouch.trackpad"]
+[bootstrap.settings.macos.defaults."com.apple.driver.AppleBluetoothMultitouch.trackpad"]
 TrackpadRightClick = true
 
-[bootstrap.macos.defaults."com.apple.menuextra.clock"]
+[bootstrap.settings.macos.defaults."com.apple.menuextra.clock"]
 FlashDateSeparators = true
 Show24Hour = true
 ShowDate = 1
@@ -155,7 +153,7 @@ ShowDayOfWeek = true
 TimeAnnouncementsEnabled = false
 TimeAnnouncementsIntervalIdentifier = "EveryHourInterval"
 
-[bootstrap.macos.defaults."com.apple.WindowManager"]
+[bootstrap.settings.macos.defaults."com.apple.WindowManager"]
 AppWindowGroupingBehavior = 1
 AutoHide = true
 EnableStandardClickToShowDesktop = false
@@ -168,7 +166,7 @@ StageManagerHideWidgets = true
 StandardHideDesktopIcons = false
 StandardHideWidgets = false
 
-[[bootstrap.macos.defaults_entries]]
+[[bootstrap.settings.macos.defaults_entries]]
 domain = "com.apple.symbolichotkeys"
 key = "AppleSymbolicHotKeys"
 path = ["64", "enabled"]

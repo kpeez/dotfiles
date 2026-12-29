@@ -1,7 +1,9 @@
 [settings]
 self_update.auto = true
+self_update.check_duration = "24h"
 self_update.minimum_release_age = "0s"
 tool_update.global_auto = "24h"
+tool_update.self_update_first = true
 github.credential_command = "MISE_OFFLINE=1 ~/.local/share/mise/shims/gh auth token"
 idiomatic_version_file_enable_tools = ["node"]
 
@@ -10,7 +12,7 @@ idiomatic_version_file_enable_tools = ["node"]
 atuin = "latest"
 carapace = "latest"
 oh-my-posh = "latest"
-usage = "latest"
+usage = { version = "latest", skills = false }
 zoxide = "latest"
 neovim = "latest"
 # A new tmux client may refuse to attach to a running server of an older version.
@@ -35,7 +37,7 @@ yazi = "latest"
 gh = "latest"
 git-lfs = "latest"
 delta = "latest"
-worktrunk = "latest"
+worktrunk = { version = "latest", skills = false }
 lazygit = "latest"
 
 # Languages and build
@@ -53,16 +55,16 @@ hyperfine = "latest"
 "pipx:wandb" = "latest"
 "pipx:dvc" = { version = "latest", extras = "ssh" }
 # llama.cpp ships its numbered builds (b12633, ...) as GitHub prereleases and
-# Homebrew follows only stable tags, so take the newest build from GitHub.
-# version_prefix = "b" ignores the assetless v1.0.0 tag.
+# Homebrew follows only stable tags, so take the newest build from GitHub. The
+# registry short name selects those builds.
 # macOS only: a Linux host needs a CUDA asset_pattern first.
-"github:ggml-org/llama.cpp" = { version = "latest", minimum_release_age = "0s", prerelease = true, version_prefix = "b", os = ["darwin"] }
+"llama.cpp" = { version = "latest", minimum_release_age = "0s", os = ["darwin"] }
 # GPU process monitor. NVIDIA only, so Linux hosts only.
 "pipx:nvitop" = { version = "latest", os = ["linux"] }
 
 # Network and cloud
 "github:kavehtehrani/cloudflare-speed-cli" = "latest"
-aws = { version = "latest", symlink_bins = "true" }
+aws = "latest"
 rclone = "latest"
 
 # System packages run first, with raw = true: apt asks for a password, and

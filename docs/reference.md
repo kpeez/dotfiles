@@ -10,10 +10,10 @@ and the commands for less common jobs. Upstream docs:
 | File | Kind | Applies |
 | --- | --- | --- |
 | `home/.config/mise/config.toml` (linked to `~/.config/mise/config.toml`) | Global | Everywhere: tools, mise settings, the `update` task |
-| `~/.config/mise/conf.d/*.toml` | Global fragments | Everywhere: layered `[tools]` files per OS, per role, or per host |
+| `~/.config/mise/conf.d/*.toml` | Global fragments | Everywhere: layered `[tools]` and `[skills]` files per OS, per role, or per host |
 | `mise.toml` | Project | Only when mise runs in `~/.dotfiles`: dotfiles, bootstrap, the `sync` task, health checks |
 | `mise.macos.toml`, `mise.linux.toml` | Project, per OS | Homebrew or apt packages, macOS settings, OS-only dotfiles |
-| `mise.<env>.local.toml` | Project, per host | Links into the [private overlay](#private-overlay) |
+| `mise.<env>.local.toml` | Project, private | Links into the [private overlay](#private-overlay) |
 
 Project configs (`~/.dotfiles/mise*.toml` and `private/mise.*.toml`) handle
 provisioning only: `[dotfiles]`, `[bootstrap.*]`, `[doctor.*]`, and tasks.
@@ -25,16 +25,18 @@ mise asks you to trust a project config before it runs anything from it. Run
 `mise trust --all` in `~/.dotfiles` once.
 
 `.miserc.toml` sets `auto_env = true`, so a Mac loads `mise.macos.toml` and a
-Linux host loads `mise.linux.toml` with no setting on the host. Delete
-`.miserc.toml` at mise 2027.6.0, which turns `auto_env` on by default. A host
+Linux host loads `mise.linux.toml` with no setting on the host. mise 2027.6.0
+turns `auto_env` on by default. `mise doctor project` then says to delete the
+file, once every host has that version. A host
 adds more environments with `env = ["work"]` in
 `~/.config/mise/miserc.local.toml`, or `MISE_ENV=work` in its login
 environment. mise finds `mise.<env>.toml` only beside `mise.toml`, so the env
 files stay at the repository root. `mise config ls` in `~/.dotfiles` shows
 what a host loads.
 
-Run project commands in `~/.dotfiles`, not with `mise -C ~/.dotfiles`. `-C`
-loads `mise.toml` but skips the env files, so packages and repos go missing.
+Run project commands in `~/.dotfiles`, or from any folder with
+`mise -C ~/.dotfiles`. Every host needs mise v2026.12.19 or later: the
+[MCP server](#mcp-servers) entries use `prune`, which that version added.
 
 ## Which machines a file reaches
 
@@ -43,6 +45,7 @@ loads `mise.toml` but skips the env files, so packages and repos go missing.
 | `home/`, `mise.toml`, the global config | Every machine |
 | `macos/`, `mise.macos.toml` | Macs only |
 | `linux/`, `mise.linux.toml` | Linux machines only |
+| `private/mise.unix.toml` | Every machine that has the private overlay |
 | `private/mise.<host>.toml`, `private/<host>/` | That host only |
 
 An edit is live at once on the machine where you make it, because the config
@@ -80,15 +83,19 @@ Each OS file turns on its own group, for example
 | Command | Use |
 | --- | --- |
 | `mise dot diff` | Show what `apply` would change |
-| `mise dot apply` | Create and fix every link |
+| `mise dot apply` | Create and fix every link; remove links whose source you deleted under `home/`, `macos/`, or `linux/` |
 | `mise dot status` | Show each entry's state |
-| `mise bootstrap --only dotfiles --prune-dotfiles` | Also remove links whose source is gone |
+| `mise bootstrap --only dotfiles --prune-dotfiles` | Also remove the links of deselected groups and of entries deleted from a group |
+| `mise dot unapply <target>` | Remove the link of one `[dotfiles]` entry |
 | `mise bootstrap --force-dotfiles` | Replace a file that is in the way of a link |
 
 A file already at a target stops the run. mise never overwrites a file it did
-not create unless you pass `--force-dotfiles`. Deleting a source does not
-delete its link: `sync` passes `--prune-dotfiles` on each host, and on the
-Mac run the prune command above.
+not create unless you pass `--force-dotfiles`.
+
+`sync` passes `--prune-dotfiles` on each host. On the Mac, run the prune
+command above after you deselect a group or delete an entry from one. No prune
+removes the link of a deleted single `[dotfiles]` entry, such as `~/.profile`.
+Run `mise dot unapply <target>` on each host before you delete that entry.
 
 ## Bootstrap
 
@@ -103,11 +110,11 @@ every time, so they are safe to repeat.
 | `services` | `[bootstrap.services]` | mise's built-in hourly `tool-update` service on macOS |
 | `repos` | `[bootstrap.repos]` | None here; a private overlay may declare repos to clone when missing. Never resets a checkout |
 | `dotfiles` | `[dotfiles]` | The links above |
-| `macos-defaults` | `[bootstrap.macos.*]` | Dock, Finder, keyboard, trackpad, clock, Stage Manager |
+| `macos-defaults` | `[bootstrap.settings.macos.*]` | Dock, Finder, keyboard, trackpad, clock, Stage Manager |
 | `macos-launchd-agents` | `[bootstrap.macos.launchd.agents]` | Weekly formula upgrade, then `scripts/plugins.sh` |
 | `user` | `[bootstrap.user]` | Sets Fish as the login shell |
 | `tools` | Global `[tools]` | Installs every tool |
-| hooks | `[bootstrap.hooks]` | After tools: `scripts/atuin-agents.sh`, `scripts/plugins.sh`, `rex skill setup` |
+| hooks | `[bootstrap.hooks]` | After tools: `scripts/atuin-agents.sh`, `scripts/plugins.sh`, `rex skill setup`. `plugins.sh` runs through `mise exec`, so it finds tools that the same run installed |
 | `task` | `[tasks.bootstrap]` | Last: installs Zed on a Linux host with a desktop session |
 
 | Command | Use |
@@ -150,9 +157,10 @@ into `/Applications`, and mise records them in its own state directory.
 - `prune` also keeps anything that any trusted config declares, including an
   old worktree under `~/.dotfiles/.claude/worktrees`. Remove stale worktrees
   first, and always run it with `--dry-run` first.
-- Third-party tap formulae and casks need Ruby 3+ (`"brew:ruby" = "latest"` in
-  `mise.macos.toml`) so mise can evaluate the tap's Ruby definition instead of
-  Homebrew core's JSON API.
+- mise needs Ruby 3+ to read a third-party tap that has no API metadata. An
+  apply installs Ruby itself when it finds none, but a dry run does not, and
+  then it cannot plan that formula or cask. `"brew:ruby" = "latest"` in
+  `mise.macos.toml` keeps dry runs complete.
 - The brew CLI's `brew services` and version pins are not available. Use
   versioned names such as `brew:postgresql@17`.
 
@@ -160,7 +168,8 @@ into `/Applications`, and mise records them in its own state directory.
 
 `[bootstrap.brew] adopt = true` makes mise take over a `brew-cask` app already
 in `/Applications` instead of installing it again. A `macos-app` entry needs
-its own `adopt = true`. Mise takes over a `macos-app` only if the installed
+its own `adopt = true`. mise adopts an app that updates itself as it is, even
+if its bundle differs from the download. It adopts any other app only if the
 bundle matches the download. If the bundle differs, adoption fails and leaves
 the app untouched. Update the app to the cask version first, then run
 `mise bootstrap packages apply` again. Or remove the bundle and install it
@@ -172,9 +181,9 @@ bundle by hand.
   for an update, as Anki does. A cask upgrade replaces the app bundle, and a
   replaced bundle can lose its Privacy & Security permissions.
 - Not listed: App Store apps (install them from the App Store's Purchased
-  list);
-  casks whose `.pkg` installer asks for sudo (tailscale-app, zoom, Microsoft
-  Office, box-drive, google-drive); deprecated casks (arc, qbittorrent, muse);
+  list); some casks with a `.pkg` installer (tailscale-app, zoom, Microsoft
+  Office, box-drive, google-drive), which mise can install, but which need
+  sudo and which `prune` never removes; deprecated casks (arc, qbittorrent, muse);
   apps with no cask (Sailfish, Factorio, Rex, Ivanti Secure
   Access); and apps older than their cask that do not update themselves,
   because adoption would fail (balenaEtcher, PhotoCraft, PrettyClean,
@@ -219,16 +228,21 @@ a toolchain, such as Go or CMake, declares it in its own `mise.toml`.
   because a new client may refuse an older running server. LaunchAgents that
   invoke `bun` must target `installs/bun/latest` rather than a versioned
   folder so auto-updates do not break them.
-- `self_update.auto = true` updates mise itself.
-  `self_update.minimum_release_age = "0s"` takes each mise release as soon as
-  it is published. A tool's own `minimum_release_age` option shortens the
-  24-hour delay for that tool.
+- `self_update.auto = true` updates mise itself, and
+  `self_update.check_duration = "24h"` makes it check once a day.
+  `self_update.minimum_release_age = "0s"` lets a check take a release that was
+  just published. `tool_update.self_update_first = true` makes each automatic
+  tool update, also one by the `tool-update` service, update mise first when
+  that check is due. If the mise update fails, the tools wait for the next
+  interval.
+- A tool's own `minimum_release_age` option shortens the 24-hour delay for that
+  tool.
 - `github.credential_command` gives mise the `gh auth login` token, so update
   checks avoid GitHub's anonymous rate limit.
 
 | Command | Use |
 | --- | --- |
-| `mise use -g <tool>@<version>` | Add a tool to the global config and install it |
+| `mise use -g <tool>@<version>` | Install a tool and add it to the global config, or to the file that `write_targets.tools` names (`mise settings get write_targets.tools`). A private fragment can set that |
 | `mise upgrade` | Upgrade tools within their version requests |
 | `mise ls` | List tools and where each request comes from |
 | `mise prune` | Remove tool versions that no config uses |
@@ -243,7 +257,7 @@ host can set `MISE_SKIP_ACTIVATE=1` and use `mise bin-paths` instead.
 | Task | Defined in | What it does |
 | --- | --- | --- |
 | `mise update` | Global config (`scripts/update.sh`) | System packages first (Homebrew formulae on macOS, not apps; every apt package on Linux), then `mise self-update`, `mise upgrade`, and `scripts/plugins.sh --update` |
-| `mise run sync [host]...` | `mise.toml` | Records new agent skills from this host and each host, commits and pushes `agent-config/skills.json`, then on each host over SSH: `git pull --ff-only`, `sh scripts/private.sh`, and `mise bootstrap -y --skip user --skip-dirty --prune-dotfiles` |
+| `mise run sync <host>...` | `mise.toml` | Pushes local commits, then on each host over SSH: `git pull --ff-only`, `sh scripts/private.sh`, and `mise bootstrap -y --skip user --skip-dirty --prune-dotfiles` |
 
 `mise <task>` runs a task when no built-in command has that name, so do not
 name a task `u`, `up`, or `sync` (`mise use`, `mise upgrade`, and a built-in
@@ -269,6 +283,10 @@ Notes on `sync`:
 - The commands go to `sh` on the host's standard input, because Fish rejects
   `"$(...)"` as a command.
 - `--skip user`: SSH cannot answer the `chsh` password prompt.
+- It pushes this repository only. If `private/` has commits, run
+  `git -C private push` first, or the hosts get only half of the change.
+- It has no preview. To see what a host would do, run
+  `mise bootstrap --dry-run --skip-dirty` on that host after a pull.
 - A failed host does not stop the others; the task lists them and exits 1.
 - The output shows only changes, warnings, and errors. `scripts/sync.sh`
   drops mise phase headers, echoed hook commands, and "already ..." lines.
@@ -278,14 +296,13 @@ Notes on `sync`:
 - `git pull --ff-only` stops when the host's clone has its own commits or
   edits. Commit and push them, or discard them, then sync again.
 
-`mise doctor project` runs five checks from `mise.toml`:
+`mise doctor project` runs four checks from `mise.toml`:
 
 - `nu-plugins` checks that the Nu plugins `polars` and `query` are
   registered at paths that exist.
-- `agent-skills` checks that `agent-config/skills.json` (plus
-  `private/agent-config/skills.json` when present) lists every installed skill.
 - `workarounds` checks that every anchor in
-  [`docs/workarounds.toml`](workarounds.toml) exists in its file.
+  [`docs/workarounds.toml`](workarounds.toml) exists in its file. It also fails
+  when this machine's mise reaches the version that ends a workaround.
 - `agent-links` checks that each installed coding agent has its instruction
   links, and no absent agent keeps them.
 - `no-project-tools` checks that no `mise*.toml` or `private/mise.*.toml` file
@@ -326,6 +343,17 @@ dotfile_groups = ["linux", "work"]   # replaces the OS list, so keep the OS grou
 "~/.config/mise/conf.d/work.toml" = "private/work-tools.toml"
 ```
 
+`private/mise.unix.toml` holds the entries that several hosts share.
+`auto_env` loads the `unix` environment on macOS and Linux, so every host with
+the overlay reads this file. Its `[dotfiles]` entries apply to all of them. It
+also declares the `workstation` dotfile group, for hosts where a person works:
+agent settings, the default Claude Code profile's MCP servers, OpenCode files,
+and the shared workstation tools fragment. The
+group's root is `private/` with everything excluded, so it deploys only its
+listed entries, and their sources start at `private/`. It applies only on a
+host whose private env file selects it, for example with
+`dotfile_groups = ["linux", "workstation"]`.
+
 ## Shells
 
 Fish is the login shell. An interactive Fish session hands off to Nu when Nu
@@ -348,8 +376,8 @@ commands: `psg` (find processes by name or command line) and `wt-clean`
 `nu --execute '…; exit'` to test the full setup.
 
 `scripts/plugins.sh` installs Fisher and syncs `home/.config/fish/fish_plugins`,
-installs TPM and the tmux plugins, registers the Nu plugins, and installs the
-agent skills. tmux saves sessions every 15 minutes and restores them when the
+installs TPM and the tmux plugins, registers the Nu plugins, links the agent
+skills, and installs the agent plugins. tmux saves sessions every 15 minutes and restores them when the
 server starts; `prefix Ctrl-S` and `prefix Ctrl-R` save and restore by hand.
 
 ### Nu plugins
@@ -398,8 +426,9 @@ agent's tool line is the toggle:
   the agent still counts as installed until the prune removes it. The links go;
   the agent's own data, such as `~/.codex`, stays.
 
-To turn an agent on for one host only, put the same line in that host's
-untracked `~/.config/mise/config.local.toml` instead.
+To turn an agent on for one host only, put the same line in a `[tools]`
+fragment that only that host's private env file links into
+`~/.config/mise/conf.d/`.
 
 To add another agent, give it an entry in `agent-config/agents.json` (its
 command and its links) and, if mise installs it, a line in that config.
@@ -408,13 +437,11 @@ This repo does not
 own `~/.claude/settings.json`, `~/.claude.json`, `~/.codex/config.toml`, or
 `~/.gemini/config/mcp_config.json`; `scripts/atuin-agents.sh` adds only
 atuin's hook and MCP entries to them.
-`scripts/agent-mcp.nu` syncs the shared Claude Code MCP servers in
-`agent-config/mcp.json` into `~/.claude.json` and each `~/.claude-profiles/*/.claude.json`,
-and registers or removes Crest's MCP server across present clients depending on
-whether Crest is installed on the host (see below). The private
+The private
 overlay can merge shared keys into a host's Claude settings with a
 `merge = true` dotfiles entry, which writes only the keys in its source and
-leaves the rest of the file to Claude Code.
+leaves the rest of the file to Claude Code. It adds the [MCP servers](#mcp-servers)
+the same way.
 
 The Claude Code status line is `agent-config/claude-statusline.py`, linked to
 `~/.claude/statusline.py` on each host that has Claude Code. It needs only the
@@ -437,29 +464,29 @@ When lint errors remain, it exits 2, so Claude Code shows them to the model.
 OpenCode's user configuration and local integrations live in the private
 overlay.
 
-`agent-config/skills.json` maps each global skill to its `npx skills add`
-source. When `private/agent-config/skills.json` exists, its `skills` entries
-merge on top and win on conflict, and `record` / `mise run sync` keep those
-private entries out of the public `agent-config/skills.json`. Bootstrap installs any listed skill that is missing from the lock,
-`~/.agents/skills` (which Codex reads universally), or an installed agent's
-`skills_dir` (`~/.claude/skills`), and `agents.json` links `~/.gemini/config/skills` to
-`~/.agents/skills` for Gemini (Antigravity). When `terminal-browser` is
-installed through mise, `scripts/skills.nu` also links its bundled skills from
-`installs/github-zenbu-labs-terminal-browser/latest/skills/` so upgrades do not
-leave version-pinned links behind. The
-skills CLI runs through `npx skills`. To add a skill, install it on any host
-with `npx skills add <source> -g -a claude-code`, then run `mise run sync`,
-which records new skills in `agent-config/skills.json` and commits it. Removing a skill from
-the list does not uninstall it; run `npx skills remove -g <name>` on every
-host before the next `mise run sync`, because sync records any skill still
-in a host's lock. Rex's skill and the agent-toolbox plugin skills are not in the list.
-The skills step passes `--agent` for the `skills_agent` of each installed agent in
-`agent-config/agents.json` (`claude-code` for `claude`, `codex` for `codex`), and
-runs `npx skills` only when an installed agent has one. A host with no coding
-agent on PATH skips both the agent skills and agent plugins steps.
+`agent-config/skills.toml` lists the global agent skills in mise's `[skills]`
+table, which is experimental. The private overlay links it into
+`~/.config/mise/conf.d` on hosts where a coding agent runs, and its
+`workstation.toml` adds the private skills and the skill that terminal-browser
+ships. `mise install` fetches the skills, and `scripts/plugins.sh` runs
+`mise skills sync --global --prune` to link them into `~/.agents/skills` and
+`~/.claude/skills`. `agents.json` links `~/.gemini/config/skills` to
+`~/.agents/skills` for Gemini (Antigravity).
+
+- To add or remove a skill, edit the list, then run
+  `mise install && mise skills sync --global --prune`. Do not use
+  `npx skills add -g` or `mise skills add --global`: the first leaves a copy that
+  mise does not manage, and the second writes to `config.toml`.
+- `mise update` moves each skill to its newest commit that is at least a day
+  old and links it again. The automatic tool update does not cover skills.
+- mise leaves a real folder or a foreign link alone and warns
+  `skipped <name>`. Move it to the trash and sync again.
+- `usage` and `worktrunk` ship skills too. `skills = false` on the tool leaves
+  them out.
+- Rex's skill and the agent-toolbox plugin skills are not in the list.
 
 `agent-config/plugins.json` maps each agent plugin to its marketplace and is
-installed by the bootstrap the same way as `skills.json`. `scripts/agent-plugins.nu`
+installed by the bootstrap. `scripts/agent-plugins.nu`
 (run from `scripts/plugins.sh` after the skills step) registers each marketplace
 and installs each listed plugin for `claude` (across `~/.claude` and every
 profile under `~/.claude-profiles/*`), `codex`, and `agy` when they are
@@ -476,27 +503,39 @@ on top. Either file can have a `claude` section with its own `marketplaces` and
 `mise update`, `scripts/plugins.sh --update` runs
 `nu scripts/agent-plugins.nu update`, which updates Claude marketplaces and
 installed plugins across all Claude profiles, runs
-`codex plugin marketplace upgrade`, reinstalls tracked `agy` plugins, and
-updates Hermes catalog plugins plus pinned tracked-marketplace SHA installs
-with `--force`.
+`codex plugin marketplace upgrade`, and reinstalls tracked `agy` plugins.
 
-`agent-config/mcp.json` maps each shared Claude Code user-scope MCP server to the entry
-that `claude mcp add-json` takes. `scripts/agent-mcp.nu` (run from
-`scripts/plugins.sh` after the plugins step) syncs those servers into
-`~/.claude.json` and each `~/.claude-profiles/*/.claude.json` (or
-`$CLAUDE_CONFIG_DIR/.claude.json` when that variable is set). It adds a listed
-server the host lacks, replaces one whose entry differs, and leaves unlisted
-servers alone so host extras and atuin stay intact. When `private/agent-config/mcp.json`
-exists, its servers merge on top and win on conflict. `scripts/agent-mcp.nu`
-also checks for Crest (`crest-browser` on `PATH` or
-`/Applications/Crest.app/Contents/Helpers/crest-browser`). On a host with Crest
-installed, it upserts the `crest` MCP server across present clients (`claude`
-and its profiles, `~/.codex/config.toml`, `~/.gemini/config/mcp_config.json`,
-host-local non-symlink `~/.config/opencode/opencode.json`,
-`~/.hermes/config.yaml` and Hermes profiles with `trust: untrusted` and
-`delete_history` excluded, and `~/.pi/agent/mcp.json`). On a headless host
-without Crest, it removes `crest` from those client configs cleanly. A server
-that needs OAuth still needs a one-time `/mcp` sign-in on each host.
+### MCP servers
+
+`[dotfiles]` merge entries in the private env files write MCP servers into each
+client's own config file. The sources are the templates in
+`private/agent-config/mcp/`:
+
+```toml
+"~/.claude.json/mcp" = { source = "agent-config/mcp/claude.json.tera", template = "tera", merge = true, prune = true, permissions = "0600" }
+```
+
+- The entry for the default Claude Code profile is in the `workstation` group,
+  so its source starts at `private/`. The entries for the other clients (Codex,
+  Antigravity, OpenCode, pi) and the other Claude Code profiles are in
+  the private macOS env file.
+- mise does not discover profiles. Give each Claude Code profile its own
+  entry.
+- A host whose private env files select no such entry, such as a host with no
+  coding agent, gets no MCP servers from here.
+- The templates write the Crest and Cra servers only while the app is in
+  `/Applications`. Crest goes to every listed client, and Cra goes to Claude
+  Code only.
+- Servers that the source does not list stay, such as atuin's and any that you
+  add by hand.
+- When a server leaves the source, or its app is gone, the next `mise dot apply`
+  removes each of its keys that still has the value mise wrote. A changed value
+  stays.
+- mise tracks keys from the first apply with `prune = true`. Apply once on each
+  host before you remove a server.
+- Codex can keep per-tool settings for a removed server. Delete the leftover
+  `[mcp_servers.<name>.*]` table from `~/.codex/config.toml` by hand.
+- A server that needs OAuth still needs a one-time `/mcp` sign-in on each host.
 
 ## Shell history
 

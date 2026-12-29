@@ -3,7 +3,7 @@
 # this host and install the listed plugins. `main` installs missing entries
 # idempotently during `mise bootstrap`. `main update` upgrades installed
 # plugins across Claude Code (default and `~/.claude-profiles/*`), Codex,
-# Antigravity, and Hermes during `mise update`. Failures print warnings only.
+# and Antigravity during `mise update`. Failures print warnings only.
 
 const manifest = path self ../agent-config/plugins.json
 const private_manifest = path self ../private/agent-config/plugins.json
@@ -58,6 +58,19 @@ def claude-configured [] {
   try { ^claude plugin marketplace list --json | from json | default [] | get -o name | default [] } catch { [] }
 }
 
+# Claude Code refuses to add a marketplace from a source that differs from its
+# extraKnownMarketplaces entry, even when both name the same repository. Use
+# the source in the profile's settings when there is one.
+def claude-source [root: string, marketplace: record] {
+  let settings = ($root | path join "settings.json")
+  let declared = if ($settings | path exists) {
+    open $settings | get -o extraKnownMarketplaces | default {} | get -o $marketplace.name | get -o source | default {}
+  } else {
+    {}
+  }
+  $declared.url? | default $declared.repo? | default $marketplace.source
+}
+
 def claude-installed [] {
   try {
     ^claude plugin list --json
@@ -109,46 +122,6 @@ def agy-url [plugin: string, marketplaces: record] {
   }
 }
 
-def hermes-profiles [] {
-  let hermes_root = ($env.HERMES_HOME? | default ((home) | path join ".hermes"))
-  let base = if (($hermes_root | path join "plugins") | path exists) or (($hermes_root | path join "config.yaml") | path exists) {
-    [{ label: "hermes", prefix: [], root: $hermes_root }]
-  } else {
-    []
-  }
-  let profiles_dir = ($hermes_root | path join "profiles")
-  let extras = if ($profiles_dir | path exists) {
-    ls -a $profiles_dir
-    | where type == dir
-    | where {|row| not (($row.name | path basename) | str starts-with ".") }
-    | sort-by name
-    | each {|row|
-      let name = ($row.name | path basename)
-      { label: $"hermes \(($name)\)", prefix: ["-p" $name], root: $row.name }
-    }
-  } else {
-    []
-  }
-  $base ++ $extras
-}
-
-def remote-head [repo: string] {
-  let r = (^git ls-remote $"https://github.com/($repo).git" HEAD | complete)
-  if $r.exit_code != 0 { return null }
-  let sha = ($r.stdout | str trim | split row -r '\s+' | first | default "")
-  if ($sha =~ '^[0-9a-f]{40}$') { $sha } else { null }
-}
-
-def parse-hermes-github-source [source: string] {
-  let hits = ($source | parse -r '^https://github\.com/(?<repo>[^/#]+/[^/#]+)(?:#(?<subpath>.+))?$')
-  if ($hits | is-empty) { return null }
-  let row = ($hits | first)
-  {
-    repo: ($row.repo | str replace -r '\.git$' '')
-    subpath: ($row.subpath? | default "")
-  }
-}
-
 def --wrapped try-run [...args: string] {
   let result = (^$args.0 ...($args | skip 1) | complete)
   if $result.exit_code != 0 {
@@ -173,8 +146,9 @@ def main [] {
         let configured = (claude-configured)
         for m in $claude_marketplaces {
           if $m.name in $configured { continue }
-          print $"agent-plugins: adding ($profile.label) marketplace ($m.name) from ($m.source)"
-          try-run claude plugin marketplace add $m.source
+          let source = (claude-source $profile.root $m)
+          print $"agent-plugins: adding ($profile.label) marketplace ($m.name) from ($source)"
+          try-run claude plugin marketplace add $source
         }
         let have = (claude-installed)
         for plugin in $claude_plugins {
@@ -220,15 +194,13 @@ def main [] {
   }
 }
 
-# Upgrade installed plugins across Claude Code profiles, Codex, Antigravity,
-# and Hermes. Tracked marketplaces pinned by commit SHA in Hermes advance to
-# remote HEAD with `--force`, while unrelated third-party pins stay untouched.
+# Upgrade installed plugins across Claude Code profiles, Codex, and
+# Antigravity.
 def "main update" [] {
   $env.GIT_LFS_SKIP_SMUDGE = "1"
   let lists = (tracked)
   let marketplace_map = $lists.marketplaces
   let plugins = $lists.plugins
-  let tracked_repos = (($marketplace_map | merge $lists.claude.marketplaces) | values | uniq)
 
   if (installed "claude") {
     for profile in (claude-profiles) {
@@ -266,51 +238,6 @@ def "main update" [] {
       }
       if ($url | is-not-empty) {
         try-run agy plugin install $url
-      }
-    }
-  }
-
-  if (installed "hermes") {
-    mut head_cache = {}
-    for hp in (hermes-profiles) {
-      print $"agent-plugins: updating ($hp.label) catalog plugins"
-      try-run hermes ...$hp.prefix plugins update --yes --force
-      let meta_file = ($hp.root | path join "plugins" ".install-metadata.json")
-      if not ($meta_file | path exists) { continue }
-      let cfg_file = ($hp.root | path join "config.yaml")
-      let disabled = if ($cfg_file | path exists) {
-        open $cfg_file | get -o plugins.disabled | default []
-      } else {
-        []
-      }
-      let meta = (open --raw $meta_file | from json)
-      for item in ($meta | transpose name entry) {
-        if ("catalog" in $item.entry) { continue }
-        let source = ($item.entry.source? | default "")
-        if ($source | is-empty) { continue }
-        let parsed = (parse-hermes-github-source $source)
-        if $parsed == null { continue }
-        if $parsed.repo not-in $tracked_repos { continue }
-        let sha = if ($parsed.repo in $head_cache) {
-          $head_cache | get $parsed.repo
-        } else {
-          let resolved = (remote-head $parsed.repo)
-          $head_cache = ($head_cache | insert $parsed.repo $resolved)
-          $resolved
-        }
-        if ($sha | is-empty) {
-          print $"agent-plugins: warning: could not resolve remote HEAD for ($parsed.repo)"
-          continue
-        }
-        if $sha == ($item.entry.revision? | default "") { continue }
-        let id = if ($parsed.subpath | is-not-empty) {
-          $"($parsed.repo)/($parsed.subpath)"
-        } else {
-          $parsed.repo
-        }
-        let enable_flag = if ($item.name in $disabled) { "--no-enable" } else { "--enable" }
-        print $"agent-plugins: updating ($hp.label) plugin ($item.name) to ($sha | str substring 0..<12)"
-        try-run hermes ...$hp.prefix plugins install $id --ref $sha --force $enable_flag
       }
     }
   }

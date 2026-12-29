@@ -12,6 +12,8 @@
 #   anchors      one or more { path, text }: a repo-relative path and a
 #                literal string that must exist in that file (required)
 #   upstream     a link to the upstream issue (optional)
+#   due_at_mise  the mise version that ends it; the check fails when this
+#                machine's mise reaches that version (optional)
 # Write anchor text as a literal string ('...'), so quotes need no escaping.
 
 [rex-ubuntu-name-clash]
@@ -25,6 +27,7 @@ remove_when = "Every host runs mise 2027.6.0 or later, which turns `auto_env` on
 anchors = [
   { path = ".miserc.toml", text = 'auto_env = true' },
 ]
+due_at_mise = "2027.6.0"
 
 [atuin-nu-index-warmup]
 remove_when = "`atuin init nu` stops warming the search index in a Nu job, or Nu lets `exit` run while a job runs."
@@ -44,9 +47,8 @@ anchors = [
   { path = "scripts/update.sh", text = 'check_nvidia_module() {' },
 ]
 
-[mise-nu-no-infer]
-remove_when = "Every host's `mise activate nu` output no longer contains `--no-infer` (`mise activate nu | grep no-infer` finds nothing)."
+[mise-nu-help-flag]
+remove_when = "`main` in `mise activate nu` output no longer declares `--help` (`mise activate nu | rg -F ', --help,'` finds nothing), or `mise run --help` in Nu prints mise's own help without the scrub."
 anchors = [
-  { path = "home/.config/nushell/config.nu", text = 'str replace --all' },
+  { path = "home/.config/nushell/config.nu", text = "str replace ', --help, ...rest'" },
 ]
-upstream = "https://github.com/jdx/mise/issues/17257"

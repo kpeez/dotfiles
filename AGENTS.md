@@ -17,9 +17,9 @@ GitHub history, because every pull request stays visible and the owner cannot
 delete one.
 
 Shared, publishable manifests and scripts in `agent-config/` (such as
-`plugins.json`, `skills.json`, and `mcp.json`) live here. Personal or
-host-specific agent settings, permissions, hooks, private manifest overlays,
-and `private/agent-config/AGENTS.md` always stay in `private/`.
+`plugins.json` and `skills.toml`) live here. Personal or host-specific agent
+settings, permissions, hooks, MCP servers, private manifest overlays, and
+`private/agent-config/AGENTS.md` always stay in `private/`.
 
 ## Edits and nested instructions
 
@@ -38,8 +38,7 @@ and `private/agent-config/AGENTS.md` always stay in `private/`.
 
 ## mise, preview, and remote sync
 
-- Run project commands inside `~/.dotfiles`. `mise -C ~/.dotfiles` loads
-  `mise.toml` but skips `mise.macos.toml` and private environment files.
+- Run project commands inside `~/.dotfiles` or with `mise -C ~/.dotfiles`.
 - Put `[tools]` in `home/.config/mise/config.toml` or a fragment linked into
   `~/.config/mise/conf.d/*.toml`. Never put `[tools]` in `mise*.toml` or
   `private/mise.*.toml`, because project configs activate only inside
@@ -49,13 +48,15 @@ and `private/agent-config/AGENTS.md` always stay in `private/`.
 - Run `mise bootstrap packages prune --dry-run` before pruning packages.
   Pruning keeps every package that any trusted config declares, including old
   worktrees under `.claude/worktrees/`.
-- Deleting a file from `home/` does not delete its link. Run
-  `mise bootstrap --only dotfiles --prune-dotfiles` to remove stale links.
+- `mise dot apply` removes the link of a file deleted from `home/`, `macos/`,
+  or `linux/`. After you deselect a dotfile group or delete an entry from one,
+  run `mise bootstrap --only dotfiles --prune-dotfiles`. Before you delete a
+  single `[dotfiles]` entry, run `mise dot unapply <target>`.
 - Changes reach other hosts only after a push to `main` and
   `mise run sync <host>...`. Before running `mise run sync` or any remote host
   command, get explicit user approval and name the target hosts.
-- `mise run sync` can commit and push `agent-config/skills.json` locally. On
-  each named host, it runs
+- `mise run sync` pushes local commits of this repository, not of `private/`.
+  Push `private/` first. On each named host, it runs
   `mise bootstrap -y --skip user --skip-dirty --prune-dotfiles` over SSH with
   no dry-run mode. To preview a remote host first, ask before running
   `mise bootstrap --dry-run --skip-dirty` on that host over SSH.

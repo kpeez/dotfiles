@@ -1,11 +1,12 @@
 #!/bin/sh
 # Install the shell and tmux plugin managers and sync their plugin lists,
 # register the Nu plugins, link each installed agent's instructions, then
-# install agent skills, agent plugins, and MCP servers for the installed coding
-# agents. Pass `--update` (used by `scripts/update.sh`) to also upgrade
-# installed agent plugins across Claude Code profiles, Codex, Antigravity, and
-# Hermes. `mise bootstrap` runs this script without `--update` after the tools
-# step. Every step is safe to repeat, skips missing tools, and warns on failure.
+# link agent skills and install agent plugins for the installed coding agents. MCP
+# servers are `[dotfiles]` merge entries in the private overlay. Pass `--update`
+# (used by `scripts/update.sh`) to also upgrade installed agent plugins across
+# Claude Code profiles, Codex, and Antigravity. `mise bootstrap` runs
+# this script without `--update` after the tools step. Every step is safe to
+# repeat, skips missing tools, and warns on failure.
 
 root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 warn() { echo "plugins: $*" >&2; }
@@ -41,11 +42,15 @@ if command -v nu >/dev/null 2>&1; then
     nu "$root/scripts/agents.nu" || warn "agent link step incomplete"
 fi
 
-# A bootstrap that installs node does not put npx on this hook's PATH, so
-# fall back to `mise exec node` when npx is not yet on PATH.
+# Link the global skills that mise declares into the agents' skill folders. An
+# upgrade moves a skill to a new folder, so this also refreshes the links.
 mise=$(command -v mise || echo "$HOME/.local/bin/mise")
+if [ -f "$HOME/.config/mise/conf.d/skills.toml" ]; then
+    "$mise" skills sync --global --prune || warn "agent skill links incomplete"
+fi
+
 has_any_agent=0
-for cmd in claude codex agy opencode hermes pi; do
+for cmd in claude codex agy opencode pi; do
     if command -v "$cmd" >/dev/null 2>&1; then
         has_any_agent=1
         break
@@ -55,24 +60,11 @@ done
 if [ "$has_any_agent" -eq 0 ]; then
     : # no agent CLI on PATH
 elif ! command -v nu >/dev/null 2>&1; then
-    warn "nu not found; agent skills and plugins not installed"
+    warn "nu not found; agent plugins not installed"
 else
-    if command -v claude >/dev/null 2>&1 || command -v codex >/dev/null 2>&1 || command -v terminal-browser >/dev/null 2>&1; then
-        if command -v npx >/dev/null 2>&1; then
-            nu "$root/scripts/skills.nu" </dev/null || warn "agent skill install incomplete"
-        elif [ -x "$mise" ]; then
-            "$mise" exec node -- nu "$root/scripts/skills.nu" </dev/null ||
-                warn "agent skill install incomplete"
-        elif command -v terminal-browser >/dev/null 2>&1; then
-            nu "$root/scripts/skills.nu" </dev/null || warn "agent skill install incomplete"
-        else
-            warn "npx not found; agent skills not installed"
-        fi
-    fi
     nu "$root/scripts/agent-plugins.nu" </dev/null || warn "agent plugin install incomplete"
     if [ "$update_plugins" -eq 1 ]; then
         nu "$root/scripts/agent-plugins.nu" update </dev/null || warn "agent plugin update incomplete"
     fi
-    nu "$root/scripts/agent-mcp.nu" </dev/null || warn "agent MCP server step incomplete"
 fi
 exit 0

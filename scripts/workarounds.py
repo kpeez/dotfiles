@@ -2,22 +2,38 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Check that each anchor in the workarounds registry still exists in its file.
+"""Check that each anchor in the workarounds registry still exists in its file,
+and that this machine's mise is older than each entry's `due_at_mise`.
 
 Usage: uv run --script scripts/workarounds.py [registry.toml]
 Anchor paths resolve from the repo root, the parent of this script's folder.
 """
 
+import re
+import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KEYS = {"remove_when", "anchors", "upstream"}
+KEYS = {"remove_when", "anchors", "upstream", "due_at_mise"}
 
 
 def nonempty(value: object) -> bool:
     return isinstance(value, str) and bool(value.strip())
+
+
+def version(text: str) -> tuple[int, ...]:
+    match = re.search(r"\d+\.\d+\.\d+", text)
+    if not match:
+        raise ValueError(f"no version in {text!r}")
+    return tuple(int(part) for part in match[0].split("."))
+
+
+def mise_version() -> tuple[int, ...]:
+    mise = shutil.which("mise") or str(Path.home() / ".local/bin/mise")
+    return version(subprocess.check_output([mise, "--version"], text=True))
 
 
 def check(slug: str, entry: object) -> list[str]:
@@ -28,6 +44,9 @@ def check(slug: str, entry: object) -> list[str]:
         problems.append(f"{slug}: needs a non-empty remove_when")
     if "upstream" in entry and not nonempty(entry["upstream"]):
         problems.append(f"{slug}: upstream must be a non-empty string")
+    due = entry.get("due_at_mise")
+    if due is not None and mise_version() >= version(due):
+        problems.append(f"{slug}: mise reached {due}. {entry.get('remove_when')}")
     anchors = entry.get("anchors")
     if not isinstance(anchors, list) or not anchors:
         return [*problems, f"{slug}: needs a non-empty anchors list"]
