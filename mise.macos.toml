@@ -35,7 +35,7 @@ builtin = "tool-update"
 "macos-app:chatgpt" = { cask = "chatgpt", adopt = true }
 "macos-app:claude" = { cask = "claude", adopt = true }
 "brew-cask:codexbar" = "latest"
-"macos-app:crest-browser" = { cask = "crest-browser", adopt = true }
+"macos-app:cra-browser" = { cask = "cra", adopt = true }
 "macos-app:discord" = { cask = "discord", adopt = true }
 "brew-cask:gcloud-cli" = "latest"
 "brew-cask:ghostty" = "latest"
@@ -52,7 +52,6 @@ builtin = "tool-update"
 "brew-cask:ollama-app" = "latest"
 "brew-cask:openlogi" = "latest"
 "brew-cask:orbstack" = "latest"
-"macos-app:orion" = { cask = "orion", adopt = true }
 "macos-app:pdf-expert" = { cask = "pdf-expert", adopt = true }
 "macos-app:plane" = { cask = "plane", adopt = true }
 "macos-app:raindropio" = { cask = "raindropio", adopt = true }
