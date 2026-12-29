@@ -80,6 +80,19 @@ require("lazy").setup({
     end,
   },
 
+  -- Tree-sitter parsers and queries
+  { "nvim-treesitter/nvim-treesitter", branch = "main", lazy = false, build = ":TSUpdate" },
+
+  -- Blood filetype, indentation, comments and Tree-sitter queries
+  {
+    "anomalyco/blood",
+    lazy = false,
+    config = function(plugin)
+      vim.opt.rtp:append(plugin.dir .. "/editors/nvim")
+      vim.cmd("runtime! ftdetect/blood.lua")
+    end,
+  },
+
   -- File Tree
   {
     "nvim-neo-tree/neo-tree.nvim",
@@ -204,4 +217,33 @@ require("lazy").setup({
       require("alpha").setup(dashboard.config)
     end,
   },
+})
+
+-- ===========================================
+-- BLOOD
+-- ===========================================
+
+vim.api.nvim_create_autocmd("User", {
+  pattern = "TSUpdate",
+  callback = function()
+    require("nvim-treesitter.parsers").blood = {
+      install_info = {
+        url = "https://github.com/anomalyco/tree-sitter-blood",
+        revision = "53868306130cb4039580b2d12bf9d57684f93ab8",
+      },
+    }
+  end,
+})
+
+-- Does nothing when the parser is already installed.
+require("nvim-treesitter").install({ "blood" })
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "blood",
+  callback = function()
+    vim.treesitter.start()
+    vim.wo[0][0].foldmethod = "expr"
+    vim.wo[0][0].foldexpr = "v:lua.vim.treesitter.foldexpr()"
+    vim.wo[0][0].foldlevel = 99
+  end,
 })

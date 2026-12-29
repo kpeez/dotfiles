@@ -47,6 +47,7 @@ uv = { version = "latest", minimum_release_age = "6h" }
 "pipx:pyrefly" = "latest"
 rust = "latest"
 just = "latest"
+tree-sitter = "latest"
 shellcheck = "latest"
 hyperfine = "latest"
 
