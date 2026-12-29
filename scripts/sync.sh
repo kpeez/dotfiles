@@ -11,7 +11,8 @@ fi
 
 # mise writes its progress to stderr and has no setting that hides parts left
 # unchanged, so drop those lines here: phase headers, echoed hook and task
-# commands, and "already ..." reports. Changes, warnings, and errors stay.
+# commands, each file of a skill or an old tool version, and "already ..."
+# reports. Changes, warnings, and errors stay.
 quiet() {
   sed -E \
     -e '/^mise bootstrap: /d' \
@@ -19,6 +20,9 @@ quiet() {
     -e '/^mise \$ /d' \
     -e '/^\[bootstrap\] \$ /d' \
     -e '/ · installed 0 tools · /d' \
+    -e '/^mise skill .* (resolve|fetch) /d' \
+    -e '/^mise uninstall .* (uninstall$|remove )/d' \
+    -e '/^[0-9]+ skill\(s\) already linked in /d' \
     -e '/(already installed|already converged|already applied|already current|all files are applied|all edits are applied|all tools are installed)$/d'
 }
 

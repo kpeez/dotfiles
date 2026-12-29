@@ -508,7 +508,7 @@ installed plugins across all Claude profiles, runs
 ### MCP servers
 
 `[dotfiles]` merge entries in the private env files write MCP servers into each
-client's own config file. The sources are the templates in
+client's own config file. The source is the template in
 `private/agent-config/mcp/`:
 
 ```toml
@@ -516,16 +516,18 @@ client's own config file. The sources are the templates in
 ```
 
 - The entry for the default Claude Code profile is in the `workstation` group,
-  so its source starts at `private/`. The entries for the other clients (Codex,
-  Antigravity, OpenCode, pi) and the other Claude Code profiles are in
-  the private macOS env file.
+  so its source starts at `private/`. The entries for other Claude Code profiles
+  are in the private macOS env file.
+- To add or remove a server for Claude Code, edit `claude.json.tera`, then run
+  `mise dot apply`. It writes the server into each profile, or takes it out.
+- Codex, Antigravity, and pi have no template. Their servers come from
+  `scripts/atuin-agents.sh`, from plugins, and from what you add by hand.
+  OpenCode's servers are in its own config file in the private overlay.
 - mise does not discover profiles. Give each Claude Code profile its own
   entry.
 - A host whose private env files select no such entry, such as a host with no
   coding agent, gets no MCP servers from here.
-- The templates write the Crest and Cra servers only while the app is in
-  `/Applications`. Crest goes to every listed client, and Cra goes to Claude
-  Code only.
+- The template writes the Cra server only while the app is in `/Applications`.
 - Servers that the source does not list stay, such as atuin's and any that you
   add by hand.
 - When a server leaves the source, or its app is gone, the next `mise dot apply`
