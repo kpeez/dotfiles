@@ -13,7 +13,7 @@ dotfiles.relative_symlinks = true
 
 [dotfile_groups.macos]
 root = "macos"
-exclude = [".config/karabiner/**", "**/.DS_Store"]
+exclude = ["**/.DS_Store"]
 
 [dotfile_groups.linux]
 root = "linux"

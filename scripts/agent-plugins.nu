@@ -2,8 +2,8 @@
 # Register the marketplaces in agent-config/plugins.json with each agent on
 # this host and install the listed plugins. `main` installs missing entries
 # idempotently during `mise bootstrap`. `main update` upgrades installed
-# plugins across Claude Code (default and `~/.claude-profiles/*`), Codex,
-# and Antigravity during `mise update`. Failures print warnings only.
+# plugins across Claude Code, Codex, and Antigravity during `mise update`.
+# Failures print warnings only.
 
 const manifest = path self ../agent-config/plugins.json
 const private_manifest = path self ../private/agent-config/plugins.json
@@ -31,27 +31,8 @@ def tracked [] {
   | insert claude (merge-lists ($public.claude? | default {}) ($extra.claude? | default {}))
 }
 
-def claude-profiles [] {
-  if ($env.CLAUDE_CONFIG_DIR? | is-not-empty) {
-    let dir = $env.CLAUDE_CONFIG_DIR
-    [{ label: $"claude \(($dir | path basename)\)", env: { CLAUDE_CONFIG_DIR: $dir }, root: $dir }]
-  } else {
-    let base = [{ label: "claude", env: { CLAUDE_CONFIG_DIR: null }, root: ((home) | path join ".claude") }]
-    let profiles_root = ((home) | path join ".claude-profiles")
-    let extras = if ($profiles_root | path exists) {
-      ls -a $profiles_root
-      | where type == dir
-      | where {|row| not (($row.name | path basename) | str starts-with ".") }
-      | sort-by name
-      | each {|row|
-        let name = ($row.name | path basename)
-          { label: $"claude \(($name)\)", env: { CLAUDE_CONFIG_DIR: $row.name }, root: $row.name }
-      }
-    } else {
-      []
-    }
-    $base ++ $extras
-  }
+def claude-root [] {
+  $env.CLAUDE_CONFIG_DIR? | default --empty ((home) | path join ".claude")
 }
 
 def claude-configured [] {
@@ -60,9 +41,9 @@ def claude-configured [] {
 
 # Claude Code refuses to add a marketplace from a source that differs from its
 # extraKnownMarketplaces entry, even when both name the same repository. Use
-# the source in the profile's settings when there is one.
-def claude-source [root: string, marketplace: record] {
-  let settings = ($root | path join "settings.json")
+# the source in its settings when there is one.
+def claude-source [marketplace: record] {
+  let settings = ((claude-root) | path join "settings.json")
   let declared = if ($settings | path exists) {
     open $settings | get -o extraKnownMarketplaces | default {} | get -o $marketplace.name | get -o source | default {}
   } else {
@@ -141,22 +122,18 @@ def main [] {
   let claude_plugins = ($plugins | append $lists.claude.plugins | uniq)
 
   if (installed "claude") {
-    for profile in (claude-profiles) {
-      with-env $profile.env {
-        let configured = (claude-configured)
-        for m in $claude_marketplaces {
-          if $m.name in $configured { continue }
-          let source = (claude-source $profile.root $m)
-          print $"agent-plugins: adding ($profile.label) marketplace ($m.name) from ($source)"
-          try-run claude plugin marketplace add $source
-        }
-        let have = (claude-installed)
-        for plugin in $claude_plugins {
-          if $plugin in $have { continue }
-          print $"agent-plugins: installing ($profile.label) plugin ($plugin)"
-          try-run claude plugin install $plugin
-        }
-      }
+    let configured = (claude-configured)
+    for m in $claude_marketplaces {
+      if $m.name in $configured { continue }
+      let source = (claude-source $m)
+      print $"agent-plugins: adding claude marketplace ($m.name) from ($source)"
+      try-run claude plugin marketplace add $source
+    }
+    let have = (claude-installed)
+    for plugin in $claude_plugins {
+      if $plugin in $have { continue }
+      print $"agent-plugins: installing claude plugin ($plugin)"
+      try-run claude plugin install $plugin
     }
   }
 
@@ -194,8 +171,7 @@ def main [] {
   }
 }
 
-# Upgrade installed plugins across Claude Code profiles, Codex, and
-# Antigravity.
+# Upgrade installed plugins across Claude Code, Codex, and Antigravity.
 def "main update" [] {
   $env.GIT_LFS_SKIP_SMUDGE = "1"
   let lists = (tracked)
@@ -203,17 +179,13 @@ def "main update" [] {
   let plugins = $lists.plugins
 
   if (installed "claude") {
-    for profile in (claude-profiles) {
-      with-env $profile.env {
-        if ((claude-configured) | is-not-empty) {
-          print $"agent-plugins: updating ($profile.label) marketplaces"
-          try-run claude plugin marketplace update
-        }
-        for plugin in (claude-installed) {
-          print $"agent-plugins: updating ($profile.label) plugin ($plugin)"
-          try-run claude plugin update $plugin
-        }
-      }
+    if ((claude-configured) | is-not-empty) {
+      print "agent-plugins: updating claude marketplaces"
+      try-run claude plugin marketplace update
+    }
+    for plugin in (claude-installed) {
+      print $"agent-plugins: updating claude plugin ($plugin)"
+      try-run claude plugin update $plugin
     }
   }
 

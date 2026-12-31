@@ -184,6 +184,7 @@ bundle by hand.
   list); some casks with a `.pkg` installer (tailscale-app, zoom, Microsoft
   Office, box-drive, google-drive), which mise can install, but which need
   sudo and which `prune` never removes; deprecated casks (arc, qbittorrent, muse);
+  CodexBar, because a Caskroom record turns off its own updater;
   apps with no cask (Sailfish, Factorio, Rex, Ivanti Secure
   Access); and apps older than their cask that do not update themselves,
   because adoption would fail (balenaEtcher, PhotoCraft, PrettyClean,
@@ -488,8 +489,7 @@ ships. `mise install` fetches the skills, and `scripts/plugins.sh` runs
 `agent-config/plugins.json` maps each agent plugin to its marketplace and is
 installed by the bootstrap. `scripts/agent-plugins.nu`
 (run from `scripts/plugins.sh` after the skills step) registers each marketplace
-and installs each listed plugin for `claude` (across `~/.claude` and every
-profile under `~/.claude-profiles/*`), `codex`, and `agy` when they are
+and installs each listed plugin for `claude`, `codex`, and `agy` when they are
 on PATH, skipping ones the agent already has. For `agy`, it resolves each
 plugin's directory from the marketplace's `.claude-plugin/marketplace.json` and
 runs `agy plugin install https://github.com/<owner>/<repo>/tree/main/<subpath>`.
@@ -502,8 +502,8 @@ on top. Either file can have a `claude` section with its own `marketplaces` and
 `plugins`, which only Claude Code installs, such as the LSP plugins. During
 `mise update`, `scripts/plugins.sh --update` runs
 `nu scripts/agent-plugins.nu update`, which updates Claude marketplaces and
-installed plugins across all Claude profiles, runs
-`codex plugin marketplace upgrade`, and reinstalls tracked `agy` plugins.
+installed plugins, runs `codex plugin marketplace upgrade`, and reinstalls
+tracked `agy` plugins.
 
 ### MCP servers
 
@@ -515,16 +515,13 @@ client's own config file. The source is the template in
 "~/.claude.json/mcp" = { source = "agent-config/mcp/claude.json.tera", template = "tera", merge = true, prune = true, permissions = "0600" }
 ```
 
-- The entry for the default Claude Code profile is in the `workstation` group,
-  so its source starts at `private/`. The entries for other Claude Code profiles
-  are in the private macOS env file.
+- The Claude Code entry is in the `workstation` group, so its source starts at
+  `private/`.
 - To add or remove a server for Claude Code, edit `claude.json.tera`, then run
-  `mise dot apply`. It writes the server into each profile, or takes it out.
+  `mise dot apply`. It writes the server into the config file, or takes it out.
 - Codex, Antigravity, and pi have no template. Their servers come from
   `scripts/atuin-agents.sh`, from plugins, and from what you add by hand.
   OpenCode's servers are in its own config file in the private overlay.
-- mise does not discover profiles. Give each Claude Code profile its own
-  entry.
 - A host whose private env files select no such entry, such as a host with no
   coding agent, gets no MCP servers from here.
 - The template writes the Cra server only while the app is in `/Applications`.

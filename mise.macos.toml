@@ -1,11 +1,6 @@
 [bootstrap]
 dotfile_groups = ["macos"]
 
-[dotfiles]
-# Karabiner-Elements saves karabiner.json by atomic rename, which replaces a
-# file symlink. Symlink the folder instead.
-"~/.config/karabiner" = "macos/.config/karabiner"
-
 [bootstrap.brew]
 adopt = true
 
@@ -16,7 +11,6 @@ builtin = "tool-update"
 # Formulae
 "brew:bash" = "latest"
 "brew:btop" = "latest"
-"brew:docker-buildx" = "latest"
 "brew:ffmpeg" = "latest"
 "brew:fish" = "latest"
 "brew:graphviz" = "latest"
@@ -34,7 +28,6 @@ builtin = "tool-update"
 "macos-app:canva" = { cask = "canva", adopt = true }
 "macos-app:chatgpt" = { cask = "chatgpt", adopt = true }
 "macos-app:claude" = { cask = "claude", adopt = true }
-"brew-cask:codexbar" = "latest"
 "macos-app:cra-browser" = { cask = "cra", adopt = true }
 "macos-app:discord" = { cask = "discord", adopt = true }
 "brew-cask:gcloud-cli" = "latest"
@@ -44,7 +37,6 @@ builtin = "tool-update"
 "macos-app:helium-browser" = { cask = "helium-browser", adopt = true }
 "brew-cask:iina" = "latest"
 "macos-app:itsycal" = { cask = "itsycal", adopt = true }
-"brew-cask:karabiner-elements" = "latest"
 "macos-app:keycastr" = { cask = "keycastr", adopt = true }
 "macos-app:linear" = { cask = "linear", adopt = true }
 "macos-app:mos" = { cask = "mos", adopt = true }
@@ -55,7 +47,6 @@ builtin = "tool-update"
 "macos-app:pdf-expert" = { cask = "pdf-expert", adopt = true }
 "macos-app:plane" = { cask = "plane", adopt = true }
 "macos-app:raindropio" = { cask = "raindropio", adopt = true }
-"macos-app:raycast" = { cask = "raycast", adopt = true }
 "macos-app:readdle-spark" = { cask = "readdle-spark", adopt = true }
 "macos-app:slack" = { cask = "slack", adopt = true }
 "macos-app:telegram" = { cask = "telegram", adopt = true }

@@ -27,8 +27,6 @@ fd = "latest"
 fzf = "latest"
 jq = "latest"
 ripgrep = "latest"
-tlrc = "latest"
-yazi = "latest"
 "github:duckdb/duckdb" = "latest"
 # macOS includes /usr/bin/trash. Install trash-cli on Linux hosts only.
 "pipx:trash-cli" = { version = "latest", os = ["linux"] }

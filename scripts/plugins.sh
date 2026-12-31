@@ -4,7 +4,7 @@
 # link agent skills and install agent plugins for the installed coding agents. MCP
 # servers are `[dotfiles]` merge entries in the private overlay. Pass `--update`
 # (used by `scripts/update.sh`) to also upgrade installed agent plugins across
-# Claude Code profiles, Codex, and Antigravity. `mise bootstrap` runs
+# Claude Code, Codex, and Antigravity. `mise bootstrap` runs
 # this script without `--update` after the tools step. Every step is safe to
 # repeat, skips missing tools, and warns on failure.
 
